@@ -12,7 +12,7 @@ Bài 16 đã có backend SQLite và Swagger, `/api/v1/health` public, `/api/v1/t
 
 - Tạo một Dio client dùng `API_BASE_URL` qua `String.fromEnvironment`, chuẩn hóa hậu tố `/api/v1/` và gọi path tương đối như `health`, `tasks`. Thiết lập JSON headers và connect/receive timeout. Thiếu URL có thông báo cấu hình rõ. Đọc `DEMO_ACCESS_TOKEN` cho debug, gửi bearer qua request options ở endpoint cần auth. Health public.
 - Thêm nút kiểm tra kết nối nhỏ trong Dashboard để gọi health, hiển thị status từ `Response`. Phân loại `DioException` cho timeout, connection error và non-2xx/401. Đối chiếu GET/POST/PATCH/DELETE qua client và OpenAPI. Thực thi GET health trong app.
-- Đặt INTERNET permission cho Android và cleartext HTTP chỉ ở debug manifest. Giải thích `localhost` là nơi app đang chạy, `10.0.2.2` là loopback máy Windows từ Android Emulator, điện thoại thật dùng LAN IP hoặc `adb reverse` qua USB. Với LAN, đổi HOST backend, cùng Wi-Fi và cho phép cổng từ mạng private.
+- Đặt INTERNET permission cho Android và giới hạn cleartext HTTP ở debug. Giải thích `localhost` là loopback của thiết bị đang chạy app. Với Galaxy Remote Test Lab, `adb reverse` qua RDB chuyển tiếp cổng 3000 trên Galaxy về cổng 3000 trên Windows. `10.0.2.2` dành cho Android Emulator, còn IP LAN chỉ phù hợp khi điện thoại có đường mạng tới máy Windows và backend lắng nghe trên LAN.
 
 ## File và phạm vi
 
@@ -24,19 +24,23 @@ Tên code tiếng Anh. Đặt comment tiếng Việt ngay phía trên class, hà
 
 ## Expected Output và Acceptance Criteria
 
-- Android Emulator gọi đúng `/api/v1/health` và thấy `ok`. Tắt server hoặc nhập URL sai hiển thị lỗi gọn.
+- Galaxy kết nối qua RDB gọi đúng `/api/v1/health` và thấy `ok`. Tắt server hoặc nhập URL sai hiển thị lỗi gọn.
 - Có hướng dẫn thử authorize GET tasks trong Swagger, cấu hình token ở app cho bài sau và mạng với điện thoại. Không mở cleartext cho release hoặc in token.
 
 ## Lệnh để tôi tự chạy
 
-Giữ server bài 16 đang chạy trong terminal riêng (`npm.cmd start` từ `backend/`). Trên máy Windows mở `http://localhost:3000/docs`, gọi `POST /auth/login` bằng tài khoản demo rồi lấy `data.accessToken`. Khối sau dùng Android Emulator. Khi dùng điện thoại, có thể chạy `adb reverse tcp:3000 tcp:3000` và thay origin thành `http://127.0.0.1:3000`, hoặc dùng IP LAN của Windows nếu server lắng nghe trên LAN. Giữ hậu tố `/api/v1`.
+Giữ server bài 16 đang chạy trong terminal riêng (`npm.cmd start` từ `backend/`). Giữ Galaxy kết nối RDB theo [setup Android](00-manual-setup.md#kết-nối-galaxy-s24-qua-rdb). Chạy `adb reverse` cho Galaxy để app gọi cổng 3000 của Windows. Trên Windows, mở `http://localhost:3000/docs`, đăng nhập demo qua `POST /auth/login` và lấy `data.accessToken`. Bạn có thể để trống token nếu chỉ thử `/health`.
 
 ~~~powershell
 Set-Location 'D:\Projects\todart\mobile'
+adb devices -l
+$androidDeviceId = Read-Host 'Dan dung ID Galaxy tu danh sach'
+adb -s $androidDeviceId reverse tcp:3000 tcp:3000
+if ($LASTEXITCODE -ne 0) { throw 'Kiem tra ket noi RDB va ID Galaxy, roi chay lai.' }
 flutter pub add dio
 $demoToken = Read-Host 'Dan access token demo'
 try {
-  flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1 "--dart-define=DEMO_ACCESS_TOKEN=$demoToken"
+  flutter run -d $androidDeviceId --dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1 "--dart-define=DEMO_ACCESS_TOKEN=$demoToken"
 } finally {
   Remove-Variable demoToken -ErrorAction SilentlyContinue
 }
@@ -44,13 +48,16 @@ try {
 
 Token này dùng cho phiên debug local. Giữ token khỏi source, cấu hình được commit và APK chia sẻ.
 
-Kiểm tra kết nối host và IP LAN khi cần.
+Nếu app không gọi được API, xác nhận backend trả `status: ok` trên Windows và serial Galaxy có mapping `tcp:3000 tcp:3000`.
 
 ~~~powershell
 Invoke-RestMethod 'http://127.0.0.1:3000/api/v1/health'
-adb reverse tcp:3000 tcp:3000
-ipconfig
+adb -s $androidDeviceId reverse --list
 ~~~
+
+Có thể mở `http://127.0.0.1:3000/api/v1/health` ngay trong trình duyệt của Galaxy để kiểm tra đường mạng. Sau khi đổi phiên RDB, lấy ID mới và chạy lại `adb reverse`. Nếu phiên RDB không cho chuyển tiếp, dùng API dev HTTPS mà Galaxy truy cập được và đổi `API_BASE_URL` trong lệnh chạy.
+
+Khi chạy trên Android Emulator, dùng `http://10.0.2.2:3000/api/v1` (bỏ bước reverse). Với Android cắm USB, chọn serial điện thoại và dùng cùng lệnh reverse như Galaxy.
 
 Tài liệu [Dio](https://pub.dev/packages/dio), [địa chỉ mạng Android Emulator](https://developer.android.com/studio/run/emulator-networking-address), [ADB reverse và kết nối local](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server) và [Android network security](https://developer.android.com/privacy-and-security/security-config).
 

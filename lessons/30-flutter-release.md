@@ -30,7 +30,7 @@ Tên code tiếng Anh. Đặt comment tiếng Việt ngay phía trên class, hà
 
 ## Lệnh để tôi tự chạy
 
-Trước khi build, tự chạy backend qua endpoint HTTPS công khai hoặc nội bộ mà Android kiểm tra được chứng chỉ. Xác nhận health từ máy phát triển và từ mạng của thiết bị. Dùng production secret và database persistence trên server. Seed demo dành cho môi trường học.
+Trước khi build, tự chạy backend qua endpoint HTTPS công khai hoặc nội bộ mà Android kiểm tra được chứng chỉ. Xác nhận health từ máy phát triển và từ mạng của thiết bị. Dùng production secret và database persistence trên server. Seed demo dành cho môi trường học. Có thể cài APK lên Galaxy qua [kết nối RDB](00-manual-setup.md#kết-nối-galaxy-s24-qua-rdb). Bản release gọi API HTTPS trực tiếp từ thiết bị.
 
 Nếu chưa có release keystore, tôi tự mở PowerShell và chạy `keytool` từ JDK. Nếu lệnh không có trong PATH, dùng `keytool.exe` trong thư mục `bin` của JDK mà `flutter doctor -v` liệt kê. Giữ file ở ngoài repo, chọn mật khẩu tại prompt và lưu bản sao riêng.
 
@@ -52,8 +52,9 @@ Invoke-RestMethod "$todoApiUrl/health"
 flutter analyze
 flutter test
 flutter build apk --release "--dart-define=API_BASE_URL=$todoApiUrl"
-adb devices
-adb install -r '.\build\app\outputs\flutter-apk\app-release.apk'
+adb devices -l
+$androidDeviceId = Read-Host 'Dan dung ID Galaxy tu danh sach'
+adb -s $androidDeviceId install -r '.\build\app\outputs\flutter-apk\app-release.apk'
 ~~~
 
 Nếu cần AAB cho Play, dùng `flutter build appbundle --release "--dart-define=API_BASE_URL=$todoApiUrl"`. Với thiết bị đang cài debug dùng cùng application ID nhưng chữ ký khác, thử APK trên một thiết bị chưa có bản debug để kiểm tra cài đặt. Hoàn tất smoke test HTTPS/auth/CRUD/session ngay trên thiết bị. Tài liệu [build, ký và phát hành Android](https://docs.flutter.dev/deployment/android).

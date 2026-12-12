@@ -28,13 +28,17 @@ Tên code tiếng Anh. Đặt comment tiếng Việt ngay phía trên class, hà
 
 ## Lệnh để tôi tự chạy
 
-Backend chỉ cần khi chạy app smoke/DevTools. Các test dùng fake để chạy độc lập.
+Backend chỉ cần khi chạy app smoke/DevTools. Các test dùng fake để chạy độc lập. Khi chạy app, giữ Galaxy kết nối RDB theo [setup Android](00-manual-setup.md#kết-nối-galaxy-s24-qua-rdb) và backend bài 16 đang chạy.
 
 ~~~powershell
 Set-Location 'D:\Projects\todart\mobile'
 flutter analyze
 flutter test
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
+adb devices -l
+$androidDeviceId = Read-Host 'Dan dung ID Galaxy tu danh sach'
+adb -s $androidDeviceId reverse tcp:3000 tcp:3000
+if ($LASTEXITCODE -ne 0) { throw 'Kiem tra ket noi RDB va ID Galaxy, roi chay lai.' }
+flutter run -d $androidDeviceId --dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1
 ~~~
 
 Mở link DevTools khi `flutter run` hiển thị hoặc dùng lệnh mở DevTools trong IDE. Dùng debugger để đặt breakpoint, Inspector để xem constraints của task row và Network để đối chiếu method/status. Tài liệu [Flutter DevTools](https://docs.flutter.dev/tools/devtools).

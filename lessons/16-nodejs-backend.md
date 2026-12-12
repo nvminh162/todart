@@ -61,7 +61,7 @@ Tên code tiếng Anh. Đặt comment tiếng Việt ngay phía trên class, hà
 
 ## Lệnh để tôi tự chạy
 
-Tại `backend/`, tôi tự chạy các bước dưới đây. Nếu `.env` đã có, giữ cấu hình hiện tại. Đặt `JWT_SECRET` bằng chuỗi ngẫu nhiên sinh bởi lệnh bên dưới, nhập `DEMO_EMAIL` và `DEMO_PASSWORD` của riêng tôi vào file local. Giữ `HOST=127.0.0.1` khi chỉ dùng máy phát triển, `PORT=3000` và `DB_PATH` trỏ file SQLite. `JWT_EXPIRES_IN` có thể là `2h` cho bài học local.
+Tại `backend/`, tôi tự chạy các bước dưới đây. Nếu `.env` đã có, giữ cấu hình hiện tại. Đặt `JWT_SECRET` bằng chuỗi ngẫu nhiên sinh bởi lệnh bên dưới, nhập `DEMO_EMAIL` và `DEMO_PASSWORD` của riêng tôi vào file local. Giữ `HOST=127.0.0.1` cho Galaxy qua Samsung RDB (bài 17 chuyển tiếp cổng bằng `adb reverse`), `PORT=3000` và `DB_PATH` trỏ file SQLite. `JWT_EXPIRES_IN` có thể là `2h` cho bài học local.
 
 ~~~powershell
 Set-Location 'D:\Projects\todart\backend'

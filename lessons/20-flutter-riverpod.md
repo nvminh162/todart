@@ -29,14 +29,18 @@ Tên code tiếng Anh. Đặt comment tiếng Việt ngay phía trên class, hà
 
 ## Lệnh để tôi tự chạy
 
-Giữ server bài 16 đang chạy trong terminal riêng (`npm.cmd start` từ `backend/`). Trên máy Windows mở `http://localhost:3000/docs`, gọi `POST /auth/login` bằng tài khoản demo rồi lấy `data.accessToken`. Khối sau dùng Android Emulator. Khi dùng điện thoại, có thể chạy `adb reverse tcp:3000 tcp:3000` và thay origin thành `http://127.0.0.1:3000`, hoặc dùng IP LAN của Windows nếu server lắng nghe trên LAN. Giữ hậu tố `/api/v1`.
+Giữ server bài 16 đang chạy trong terminal riêng (`npm.cmd start` từ `backend/`). Giữ Galaxy kết nối RDB theo [setup Android](00-manual-setup.md#kết-nối-galaxy-s24-qua-rdb). Chạy `adb reverse` cho Galaxy để app gọi cổng 3000 của Windows. Trên Windows, mở `http://localhost:3000/docs`, đăng nhập demo qua `POST /auth/login` và lấy `data.accessToken`.
 
 ~~~powershell
 Set-Location 'D:\Projects\todart\mobile'
+adb devices -l
+$androidDeviceId = Read-Host 'Dan dung ID Galaxy tu danh sach'
+adb -s $androidDeviceId reverse tcp:3000 tcp:3000
+if ($LASTEXITCODE -ne 0) { throw 'Kiem tra ket noi RDB va ID Galaxy, roi chay lai.' }
 flutter pub add flutter_riverpod
 $demoToken = Read-Host 'Dan access token demo'
 try {
-  flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1 "--dart-define=DEMO_ACCESS_TOKEN=$demoToken"
+  flutter run -d $androidDeviceId --dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1 "--dart-define=DEMO_ACCESS_TOKEN=$demoToken"
 } finally {
   Remove-Variable demoToken -ErrorAction SilentlyContinue
 }

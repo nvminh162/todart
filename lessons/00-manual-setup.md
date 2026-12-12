@@ -19,42 +19,68 @@ flutter doctor -v
 
 Tài liệu [cài Flutter thủ công](https://docs.flutter.dev/install/manual), [cấu hình PATH](https://docs.flutter.dev/install/add-to-path) và [Git for Windows](https://git-scm.com/download/win).
 
-## 2. Android SDK và thiết bị
+## 2. Android SDK và Samsung Remote Test Lab
 
 1. Cài Android Studio, mở **SDK Manager** và chọn **Android SDK Location**. Cài Android SDK Platform theo mục **Target Android** của Flutter, Build-Tools, Command-line Tools (latest) và Platform-Tools. Cài CMake và NDK (Side by side) theo mục thiết lập Android của Flutter. Nếu dùng máy ảo, cài thêm Android Emulator và system image phù hợp kiến trúc máy. Dùng JDK tích hợp của Android Studio nếu Flutter doctor nhận được.
-2. Thêm `D:\SDKs\Android\platform-tools` vào user PATH nếu muốn chạy `adb` trực tiếp. Mở lại terminal. Nếu dùng đường dẫn SDK khác, nhập đường dẫn đó trong lệnh cấu hình dưới đây.
+2. Thêm thư mục chứa `adb.exe`, ví dụ `D:\SDKs\Android\platform-tools`, vào **Path** của user để cả PowerShell và `rdb.exe` tìm được ADB. Nếu dùng lại SDK của HomeSpace, lấy **Android SDK Location** hiện tại trong SDK Manager. Mở lại Orca, terminal và cửa sổ RDB sau khi sửa PATH.
 3. Đọc và chấp nhận Android SDK licenses. Trong kết quả doctor, tập trung vào **Flutter** và **Android toolchain**.
 
 ~~~powershell
 flutter config --android-sdk 'D:\SDKs\Android'
 flutter doctor --android-licenses
 flutter doctor -v
+adb version
 ~~~
 
-- **Emulator.** Mở **Device Manager**, tạo Android Virtual Device và bấm Start. Nếu emulator báo lỗi tăng tốc, kiểm tra virtualization và hướng dẫn hypervisor của Android Studio.
-- **Điện thoại.** Bật Developer options và USB debugging. Cắm cáp có truyền dữ liệu, mở khóa máy và chấp nhận hộp thoại RSA. Cài OEM USB driver Windows nếu máy không được nhận. Nếu `adb devices` báo `unauthorized`, kiểm tra lại xác nhận trên điện thoại.
+### Kết nối Galaxy S24+ qua RDB
+
+1. Giữ phiên Galaxy đã đặt đang mở trong trình duyệt. Tải `rdb.zip` từ **Remote Debug Bridge → Download**, giải nén trên máy rồi chạy `rdb.exe` trong cửa sổ riêng.
+2. Trong Web Client, chọn lại **Remote Debug Bridge → Connect**. Giữ màn hình Galaxy sáng và mở khóa, bấm **Allow** nếu hiện hộp thoại USB debugging. Giữ cửa sổ RDB và phiên trình duyệt mở khi sử dụng.
+3. Kiểm tra thiết bị từ PowerShell. Nếu đã thấy Galaxy ở trạng thái `device`, dùng luôn serial ở cột đầu. Nếu chưa xuất hiện và RDB báo `RDB server listening on port:`, nhập **cổng của phiên hiện tại** theo bước bên dưới.
 
 ~~~powershell
-adb devices
-flutter emulators
+adb devices -l
+~~~
+
+Chỉ chạy khối sau khi cần kết nối thủ công với cổng RDB.
+
+~~~powershell
+$rdbPort = Read-Host 'Nhap so cong RDB cua phien hien tai'
+adb connect "localhost:$rdbPort"
+adb devices -l
+~~~
+
+Khi đã thấy trạng thái `device`, kiểm tra ADB và Flutter cùng nhận Galaxy. Giữ biến `$androidDeviceId` trong PowerShell này để dùng khi chạy app. Dán đúng ID đang hiển thị, bao gồm `localhost:cổng` nếu ID có dạng đó.
+
+~~~powershell
+$androidDeviceId = Read-Host 'Dan ID Galaxy tu cot dau cua adb devices -l'
+adb -s $androidDeviceId shell echo OK
 flutter devices
 ~~~
 
-Tài liệu [thiết lập Android cho Flutter](https://docs.flutter.dev/platform-integration/android/setup) và [Android Emulator](https://developer.android.com/studio/run/emulator).
+- **`unauthorized`.** Mở khóa Galaxy và xác nhận hộp thoại USB debugging trong Web Client.
+- **`offline` hoặc đổi phiên.** Kiểm tra RDB còn mở, kết nối lại từ Web Client và dùng cổng/ID mới nếu có. Với kết nối thủ công bị treo, dùng `adb disconnect` cho ID cũ rồi chạy lại `adb connect` với cổng hiện tại.
+- **ADB CLI thấy Galaxy nhưng Flutter chưa thấy.** Kiểm tra `Get-Command adb` và SDK path trong `flutter doctor -v`. Sau khi chỉnh PATH hoặc SDK, mở terminal Orca mới và chạy lại `flutter devices`.
+
+Tài liệu [thiết lập Android cho Flutter](https://docs.flutter.dev/platform-integration/android/setup), [hướng dẫn RDB của Samsung](https://developer.samsung.com/remote-test-lab/blog/en/2022/07/13/connect-to-devices-on-remote-test-lab-using-rdb-in-android-studio) và [luồng RDB từng dùng trong HomeSpace](https://github.com/homespace-platform/hs-mobile-app/blob/master/docs/huong-dan-chay-mobile.md#option-1--samsung-remote-test-lab).
+
+Nếu cần dùng thiết bị khác, Android Studio **Device Manager** có thể mở Emulator. Với điện thoại cắm USB, bật USB debugging và xác nhận RSA. Chọn ID tương ứng từ `flutter devices`.
 
 ## 3. Tạo Flutter project và chạy app mặc định
 
-Tại root repo. Nếu đã có `mobile/pubspec.yaml`, dùng project hiện tại và bắt đầu từ `Set-Location mobile`. Mở thiết bị Android trước khi chạy. Nếu có nhiều thiết bị, Flutter có thể yêu cầu chọn hoặc bạn có thể lấy ID từ `flutter devices` rồi dùng `-d`.
+Tại root repo. Nếu đã có `mobile/pubspec.yaml`, dùng project hiện tại và bắt đầu từ `Set-Location mobile`. Giữ Galaxy kết nối RDB và dùng `$androidDeviceId` của mục trên. Nếu chạy từ terminal mới, lấy lại ID từ `flutter devices`.
 
 ~~~powershell
 Set-Location 'D:\Projects\todart'
 flutter create --platforms=android --project-name todo_app --org com.fluttermastery --no-pub mobile
 Set-Location mobile
 flutter pub get
-flutter run
+flutter run -d $androidDeviceId
 ~~~
 
 Bấm nút cộng để xem ứng dụng counter mặc định đổi số, rồi gõ `q` trong terminal chạy Flutter để thoát. Lần chạy đầu sẽ tải các thành phần cần cho Android build.
+
+Ở bài 08–15, dùng `flutter run -d $androidDeviceId` trong thư mục `mobile/` nếu muốn chọn thẳng Galaxy. Từ bài 17, chuyển tiếp thêm cổng backend với `adb reverse`. Xem [bài 17 — Dio and API Client](17-flutter-dio.md) để kiểm tra kết nối HTTP.
 
 Tài liệu [Flutter CLI](https://docs.flutter.dev/reference/flutter-cli).
 

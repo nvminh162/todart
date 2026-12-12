@@ -2,7 +2,7 @@
 
 Giáo trình tiếng Việt dành cho người đã làm React Native/TypeScript và muốn bắt đầu Flutter trên Windows, ưu tiên Android. Qua 30 nhánh Git kế thừa nhau, bạn xây một Todo App từ Dart cơ bản đến CRUD, JWT, Riverpod, REST API Node.js/SQLite và Android APK.
 
-- [00 — Setup thủ công](lessons/00-manual-setup.md) để cài SDK, chạy app mặc định và commit vào `main`.
+- [00 — Setup thủ công](lessons/00-manual-setup.md) để cài SDK, kết nối Galaxy qua Samsung Remote Test Lab, chạy app mặc định và commit vào `main`.
 - [Roadmap 30 bài](ROADMAP.md) để xem nhánh, thời lượng và các bài **MUST LEARN** trong ngày.
 - [01 — Prompt đầu tiên](lessons/01-dart-variables.md) để bắt đầu ngay sau setup.
 - [Quy tắc cho AI Agent](AGENTS.md) về phạm vi chỉnh source, comment tiếng Việt và format phản hồi.

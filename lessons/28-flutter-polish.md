@@ -29,11 +29,15 @@ Tên code tiếng Anh. Đặt comment tiếng Việt ngay phía trên class, hà
 
 ## Lệnh để tôi tự chạy
 
-Giữ server bài 16 đang chạy rồi mở Android Emulator. Điện thoại qua USB có thể dùng `adb reverse tcp:3000 tcp:3000` cùng URL `http://127.0.0.1:3000/api/v1`.
+Giữ server bài 16 đang chạy trong terminal riêng (`npm.cmd start` từ `backend/`). Giữ Galaxy kết nối RDB theo [setup Android](00-manual-setup.md#kết-nối-galaxy-s24-qua-rdb). Chạy `adb reverse` cho Galaxy để app gọi cổng 3000 của Windows.
 
 ~~~powershell
 Set-Location 'D:\Projects\todart\mobile'
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
+adb devices -l
+$androidDeviceId = Read-Host 'Dan dung ID Galaxy tu danh sach'
+adb -s $androidDeviceId reverse tcp:3000 tcp:3000
+if ($LASTEXITCODE -ne 0) { throw 'Kiem tra ket noi RDB va ID Galaxy, roi chay lai.' }
+flutter run -d $androidDeviceId --dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1
 ~~~
 
 ## Phản hồi sau khi viết code
