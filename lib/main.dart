@@ -37,6 +37,10 @@ class TodartApp extends ConsumerWidget {
       theme: ThemeData(
         colorScheme: scheme,
         scaffoldBackgroundColor: scheme.surface,
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+        ),
         appBarTheme: AppBarThemeData(
           backgroundColor: scheme.surface,
           scrolledUnderElevation: 0,

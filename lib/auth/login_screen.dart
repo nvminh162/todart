@@ -168,7 +168,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         letterSpacing: -1,
                       ),
                     ),
-                    SizedBox(height: 38),
+                    SizedBox(height: 82),
                   ],
                 ),
               ),
@@ -262,7 +262,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 22),
                           // Như secureTextEntry của RN, obscureText chỉ đổi cách hiển thị.
-
                           TextFormField(
                             focusNode: _passwordFocus,
                             validator: _validatePassword,

@@ -66,8 +66,8 @@ class Landscape extends StatelessWidget {
             bottom: 0,
             child: SvgPicture.asset(
               'assets/scene.svg',
-              width: (MediaQuery.sizeOf(context).width * .78)
-                  .clamp(210, 400)
+              width: (MediaQuery.sizeOf(context).width * .70)
+                  .clamp(190, 285)
                   .toDouble(),
             ),
           ),
