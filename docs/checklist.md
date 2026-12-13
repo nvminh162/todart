@@ -2,6 +2,10 @@
 
 ## 1. Chuẩn bị
 
+**Chạy nhanh trong Orca** từ thư mục `mobile`. Nếu dùng chung Web Client ID với Next.js local, chạy `.\run.ps1 -SyncOnly` khi đổi ID. Lệnh này ghi lại cả hai file JSON từ `../server/.env`, dùng cổng của `APP_URL` cho dev và giữ URL Vercel cho prod. Bỏ qua đồng bộ nếu hai môi trường có ID riêng.
+
+Chạy `adb devices -l` rồi dùng ID của phiên hiện tại, ví dụ `.\run.ps1 localhost:30311` cho Next.js trên PC hoặc `.\run.ps1 localhost:30311 prod` cho Vercel. Script tự truyền file cấu hình và chỉ chạy `adb reverse` ở dev. Đổi cấu hình thì bấm `q` và chạy lại.
+
 Từ thư mục mobile, giữ `env/prod.json` và `env/dev.json` trên máy. Nếu thiếu file, sao chép `env/example.json` theo [hướng dẫn môi trường](todo.md#hai-môi-trường-trên-galaxy). Bản prod dùng `https://todart-alpha.vercel.app/api/v1`. Để dùng Google, điền `GOOGLE_WEB_CLIENT_ID` bằng **Web Client ID** được backend chấp nhận. Dữ liệu biên dịch vào APK có thể đọc được. Chỉ đặt thông tin công khai tại đây.
 
 ```powershell
@@ -20,10 +24,10 @@ $devices = @(adb devices | ForEach-Object {
 })
 if ($devices.Count -ne 1) { throw 'Cần đúng một Galaxy đang online qua RDB.' }
 $androidDeviceId = $devices[0]
-flutter run -d $androidDeviceId --dart-define-from-file=env/prod.json
+.\run.ps1 $androidDeviceId
 ```
 
-Cần dừng phiên cũ bằng `q` rồi chạy lại khi thay plugin hoặc file cấu hình. Bản debug với API Vercel ghi dữ liệu thật, chỉ dùng tài khoản thử nghiệm.
+Cần dừng phiên cũ bằng `q` rồi chạy lại khi thay plugin hoặc file cấu hình. Lệnh trên cần Next.js local đang chạy. Khi chủ động kiểm tra Vercel bằng `.\run.ps1 $androidDeviceId prod`, dùng tài khoản thử nghiệm vì bản debug vẫn ghi dữ liệu thật.
 
 ## 2. Đối chiếu với web
 
