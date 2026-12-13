@@ -24,6 +24,59 @@ Future<void> openLogin(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Bấm Google, hủy rồi thử lại mà không cần nhập mật khẩu', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    var canceled = true;
+    final api = FakeApi((request) {
+      if (request.path == '/auth/google') return (200, loginData());
+      if (request.path == '/categories') {
+        return (200, <String, dynamic>{'data': []});
+      }
+      if (request.path.startsWith('/tasks?')) {
+        return (
+          200,
+          <String, dynamic>{
+            'data': [],
+            'meta': {'totalPages': 0},
+          },
+        );
+      }
+      fail('Unexpected request ${request.path}');
+    });
+    // Giả lập bộ chọn tài khoản của Android. Vẫn chạy logic đổi ID token của app.
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storeProvider.overrideWithValue(MemoryStore()),
+          apiFactoryProvider.overrideWithValue(api.create),
+          googleTokenProvider.overrideWithValue(
+            () async => canceled ? null : 'fake-id',
+          ),
+        ],
+        child: const TodartApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.text('Tiếp tục với Google');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(button, findsOneWidget);
+    expect(api.requests, isEmpty);
+
+    canceled = false;
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(api.requests.first.method, 'POST');
+    expect(api.requests.first.uri.path, '/api/v1/auth/google');
+    expect(api.requests.first.data, {'idToken': 'fake-id'});
+    expect(find.text('Tất cả công việc'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Kiểm tra email, mật khẩu trước khi gọi đăng nhập', (
     tester,
   ) async {
