@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Launcher tự bo góc. Tách dấu tích để nó luôn nằm trong vùng an toàn. -->
+    <background android:drawable="@drawable/todart_gradient" />
+    <foreground android:drawable="@drawable/todart_check" />
+</adaptive-icon>

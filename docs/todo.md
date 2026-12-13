@@ -1,8 +1,8 @@
 # Todart Mobile · 30 tính năng từ bản web
 
-Ứng dụng hiện là Flutter Counter trên Android. Đích đến là đăng nhập trên Galaxy, tạo một việc, mở Todart web bằng cùng tài khoản và thấy đúng việc đó sau khi tải lại. Hai ứng dụng dùng chung API Next.js và dữ liệu MongoDB.
+Todart Mobile dùng chung API Next.js và dữ liệu MongoDB với Todart web. Bản trên `master` đã có các tính năng của 30 bài. Xem [checklist chạy trên Galaxy và tự chuẩn bị APK](checklist.md).
 
-**Bắt đầu** bằng cách mở `D:\Projects\todart\mobile` trong Orca, sao chép riêng khối **01** vào chat. Đọc diff, tự chạy và thử theo dòng **Đạt khi**. Khi sẵn sàng mới gửi khối tiếp theo. Có thể mở chat mới ở bất kỳ bài nào. Mỗi prompt gọi lại quy ước trong chính file này.
+**Học lại từng phần** bằng cách mở `D:\Projects\todart\mobile` trong Orca, xem lịch sử commit và thử từng dòng **Đạt khi**. Các prompt dưới đây ghi lại lộ trình từ Flutter Counter. Một số tính năng liên quan được gộp trong cùng commit.
 
 | Chặng | Kết quả có thể thử |
 | --- | --- |

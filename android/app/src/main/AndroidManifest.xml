@@ -4,9 +4,9 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
-        android:label="todo_app"
+        android:label="Todart"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/todart_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"
