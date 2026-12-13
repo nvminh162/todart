@@ -2,9 +2,7 @@
 
 ## 1. Chuẩn bị
 
-**Chạy nhanh trong Orca** từ thư mục `mobile`. Nếu dùng chung Web Client ID với Next.js local, chạy `.\run.ps1 -SyncOnly` khi đổi ID. Lệnh này ghi lại cả hai file JSON từ `../server/.env`, dùng cổng của `APP_URL` cho dev và giữ URL Vercel cho prod. Bỏ qua đồng bộ nếu hai môi trường có ID riêng.
-
-Chạy `adb devices -l` rồi dùng ID của phiên hiện tại, ví dụ `.\run.ps1 localhost:30311` cho Next.js trên PC hoặc `.\run.ps1 localhost:30311 prod` cho Vercel. Script tự truyền file cấu hình và chỉ chạy `adb reverse` ở dev. Đổi cấu hình thì bấm `q` và chạy lại.
+**Chạy local** dùng `env/dev.json` và Next.js trên PC ở cổng 3000. **Build APK release** dùng `env/prod.json` và API Vercel. Quản lý hai file riêng trong thư mục `mobile/env`.
 
 Từ thư mục mobile, giữ `env/prod.json` và `env/dev.json` trên máy. Nếu thiếu file, sao chép `env/example.json` theo [hướng dẫn môi trường](todo.md#hai-môi-trường-trên-galaxy). Bản prod dùng `https://todart-alpha.vercel.app/api/v1`. Để dùng Google, điền `GOOGLE_WEB_CLIENT_ID` bằng **Web Client ID** được backend chấp nhận. Dữ liệu biên dịch vào APK có thể đọc được. Chỉ đặt thông tin công khai tại đây.
 
@@ -24,15 +22,16 @@ $devices = @(adb devices | ForEach-Object {
 })
 if ($devices.Count -ne 1) { throw 'Cần đúng một Galaxy đang online qua RDB.' }
 $androidDeviceId = $devices[0]
-.\run.ps1 $androidDeviceId
+adb -s $androidDeviceId reverse tcp:3000 tcp:3000
+flutter run -d $androidDeviceId --dart-define-from-file=env/dev.json
 ```
 
-Cần dừng phiên cũ bằng `q` rồi chạy lại khi thay plugin hoặc file cấu hình. Lệnh trên cần Next.js local đang chạy. Khi chủ động kiểm tra Vercel bằng `.\run.ps1 $androidDeviceId prod`, dùng tài khoản thử nghiệm vì bản debug vẫn ghi dữ liệu thật.
+Dừng phiên cũ bằng `q` rồi chạy lại lệnh đầy đủ khi thay plugin hoặc file cấu hình. Nếu Next.js chưa chạy, mở PowerShell riêng tại `D:\Projects\todart\server` và chạy `bun run dev`.
 
 ## 2. Đối chiếu với web
 
 - [ ] Đăng ký A trên Android. Thử sai mật khẩu, đăng nhập đúng rồi mở lại app để kiểm tra khôi phục phiên. Sửa tên, xóa giới thiệu, tải lại web bằng A.
-- [ ] Tạo danh mục Học tập, một việc ưu tiên cao có sao, hạn 00:15 và ba bước. Tích hai bước và lưu. Tải lại [Todart web](https://todart-alpha.vercel.app) bằng A, kiểm tra ngày giờ khi cả hai máy cùng múi giờ và tiến độ 2/3.
+- [ ] Tạo danh mục Học tập, một việc ưu tiên cao có sao, hạn 00:15 và ba bước. Tích hai bước và lưu. Tải lại [web local](http://localhost:3000) bằng A, kiểm tra ngày giờ khi cả hai máy cùng múi giờ và tiến độ 2/3. Với APK release, đối chiếu trên [web Vercel](https://todart-alpha.vercel.app).
 - [ ] Sửa việc trên web, kéo làm mới trên Galaxy. Tìm theo nội dung một bước, thử lọc, đổi nhóm, xem lịch bảy ngày. Dữ liệu giữa hai thiết bị đồng bộ sau khi tải lại.
 - [ ] Chuyển Bảng, nhấn giữ và kéo sang cột khác hoặc dùng menu trạng thái. Hoàn thành rồi xem thống kê tuần và danh mục. Bật giao diện tối, mở lại ứng dụng.
 - [ ] Nhân bản, kiểm tra bản sao chưa tích bước nào. Hủy xóa rồi xóa bản sao. Xóa danh mục và kiểm tra bản gốc vẫn còn.

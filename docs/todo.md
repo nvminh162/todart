@@ -43,28 +43,20 @@ Khi có thư mục `../server`, chỉ đọc phần liên quan. Nếu chỉ clon
 
 ### Lệnh cho người học
 
-**Bài 01–02** · Nếu app đang chạy, nhấn `r` để hot reload hoặc `R` để khởi động lại khi đổi widget gốc. Khi mở PowerShell mới, giữ RDB và Web Client kết nối rồi chạy từng khối. Serial ví dụ lấy từ phiên trước. Nếu đổi cổng, thay đúng một dòng theo cột đầu có trạng thái `device`. Khi RDB đã nhận thiết bị, bỏ qua `adb connect`.
+Giữ RDB và Web Client kết nối. Nếu đổi cổng, thay `localhost:30311` bằng ID có trạng thái `device`. Khi RDB đã nhận thiết bị, bỏ qua `adb connect`.
 
 ```powershell
 Set-Location 'D:\Projects\todart\mobile'
 adb devices -l
-$androidDeviceId = 'localhost:55719'
+$androidDeviceId = 'localhost:30311'
 flutter devices
-flutter run -d $androidDeviceId
 ```
 
 ### Hai môi trường trên Galaxy
 
-Từ bài 03 chọn một trong hai lệnh chạy bên dưới. Bài 01–02 chỉ có giao diện nên vẫn chạy được khi thiếu file cấu hình. Flutter đọc file JSON lúc biên dịch qua `lib/core/config/app_config.dart`. Khi đổi môi trường, dừng app bằng `q` rồi chạy lại lệnh đầy đủ.
+Chạy local với `env/dev.json`. Chỉ dùng `env/prod.json` khi build APK release. Flutter đọc cấu hình lúc biên dịch qua `lib/core/config/app_config.dart`. Khi sửa giao diện, nhấn `r` để hot reload. Khi sửa JSON, dừng bằng `q` rồi chạy lại lệnh đầy đủ.
 
 Nếu vừa clone repo, sao chép `env/example.json` thành `env/dev.json` và `env/prod.json`. Dev giữ `http://127.0.0.1:3000/api/v1`, prod đặt `API_BASE_URL` thành `https://todart-alpha.vercel.app/api/v1`. Từ bài 08, điền `GOOGLE_WEB_CLIENT_ID` bằng Web Client ID trùng với `GOOGLE_CLIENT_ID` của backend tương ứng. Không đưa mật khẩu, client secret, URI MongoDB hay JWT vào app. Git chỉ lưu file mẫu.
-
-**Prod · Vercel** dùng HTTPS trực tiếp. Chỉ cần RDB để chạy app trên Galaxy, không cần reverse hay khởi động Next.js trên máy. Dùng tài khoản thử vì thao tác ghi tác động đến dữ liệu trên server. Chọn file prod vẫn có thể chạy Flutter ở chế độ debug.
-
-```powershell
-Set-Location 'D:\Projects\todart\mobile'
-flutter run -d $androidDeviceId --dart-define-from-file=env/prod.json
-```
 
 **Dev · Local** dùng backend trên PC. Chạy trong cửa sổ riêng nếu chưa mở.
 
@@ -73,7 +65,7 @@ Set-Location 'D:\Projects\todart\server'
 bun run dev
 ```
 
-Trong cửa sổ mobile, dừng lần chạy cũ bằng `q`. Lệnh dưới dùng cổng 3000 của backend. Cổng RDB chỉ dùng chọn Galaxy. Nếu RDB không hỗ trợ reverse, dùng URL HTTPS của backend đã deploy kèm `/api/v1`. Không dùng `10.0.2.2` cho Galaxy từ xa.
+Trong cửa sổ mobile, dừng lần chạy cũ bằng `q`. Lệnh dưới dùng cổng 3000 của backend. Cổng RDB chỉ dùng chọn Galaxy. Kiểm tra `reverse --list` có ánh xạ cổng 3000 trước khi chạy app.
 
 ```powershell
 Set-Location 'D:\Projects\todart\mobile'
@@ -83,7 +75,9 @@ adb -s $androidDeviceId reverse --list
 flutter run -d $androidDeviceId --dart-define-from-file=env/dev.json
 ```
 
-Khi thêm plugin native, chạy lại cả lệnh `flutter run`. Sau khi đổi phiên RDB, kiểm tra serial và thiết lập lại reverse nếu dùng dev. Kiểm tra code trong thư mục mobile bằng `flutter analyze` và `flutter test`.
+Khi thêm plugin native, chạy lại cả lệnh `flutter run` ở trên. Sau khi đổi phiên RDB, kiểm tra serial và thiết lập lại reverse. Kiểm tra code trong thư mục mobile bằng `flutter analyze` và `flutter test`.
+
+**Prod · APK release** dùng API Vercel qua HTTPS. Xem [checklist ký và build](checklist.md) trước khi tự chạy `flutter build apk --release --dart-define-from-file=env/prod.json`.
 
 **Google trên web** dùng redirect URI `http://localhost:3000/api/auth/callback/google` và `https://todart-alpha.vercel.app/api/auth/callback/google`. Trên Vercel đặt `APP_URL=https://todart-alpha.vercel.app` cho Production rồi deploy lại backend. Mobile gửi ID token đến `POST /auth/google` dưới tiền tố `/api/v1`.
 
