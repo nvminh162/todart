@@ -1,3 +1,5 @@
+import 'task_dates.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'task.dart';
@@ -66,6 +68,24 @@ class TaskCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                      if (task.dueDate case final due?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            dueLabel(due, DateTime.now()),
+                            style: TextStyle(
+                              color: overdue(task, DateTime.now())
+                                  ? colors.error
+                                  : colors.onSurfaceVariant,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      if (task.steps.isNotEmpty)
+                        Text(
+                          '☑ ${task.steps.where((s) => s.done).length}/${task.steps.length} bước',
+                          style: TextStyle(color: colors.primary),
                         ),
                       Wrap(
                         spacing: 10,

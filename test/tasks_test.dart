@@ -1,3 +1,4 @@
+import 'package:todo_app/tasks/task_dates.dart';
 import 'package:todo_app/tasks/task_draft.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_app/core/api_client.dart';
@@ -62,5 +63,44 @@ void main() {
       'PATCH /tasks/1/status',
       'DELETE /tasks/1',
     ]);
+  });
+
+  test('Hạn lúc 00:15 giữ ngày khi đi qua UTC, việc xong không quá hạn', () {
+    final now = DateTime(2026, 2, 1, 1);
+    final due = DateTime(2026, 2, 1, 0, 15);
+    final draft = TaskDraft()..dueDate = due;
+    final task = Task.fromJson({
+      ...row('1'),
+      'dueDate': draft.fields()['dueDate'],
+      'status': 'done',
+    });
+    expect(task.dueDate, due);
+    expect(dueLabel(task.dueDate!, now), 'Hôm nay · 00:15');
+    expect(overdue(task, now), isFalse);
+    expect((TaskDraft(task)..dueDate = null).fields(), {'dueDate': null});
+  });
+  test('Nhân bản và xóa checklist không sửa bản gốc', () {
+    final task = Task.fromJson({
+      ...row('1'),
+      'status': 'done',
+      'title': 'A' * 160,
+      'categoryId': 'work',
+      'starred': true,
+      'steps': [
+        {'title': 'B', 'done': true},
+      ],
+    });
+    final draft = TaskDraft(task);
+    expect(draft.fields(), isEmpty);
+    final copy = draft.copy();
+    expect(copy.title.length, 160);
+    expect(copy.original, isNull);
+    expect(copy.status, TaskStatus.todo);
+    expect(copy.steps.single.done, isFalse);
+    expect(copy.fields()['categoryId'], 'work');
+    expect(copy.starred, isTrue);
+    draft.steps.clear();
+    expect(draft.fields(), {'steps': []});
+    expect(task.steps.single.done, isTrue);
   });
 }
