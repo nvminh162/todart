@@ -1,3 +1,4 @@
+import '../categories/category.dart';
 import 'task_dates.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -8,10 +9,12 @@ class TaskCard extends StatelessWidget {
   const TaskCard({
     super.key,
     required this.task,
+    this.category,
     required this.busy,
     required this.edit,
     required this.change,
   });
+  final TaskCategory? category;
   final Task task;
   final bool busy;
   final VoidCallback edit;
@@ -69,6 +72,7 @@ class TaskCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: colors.onSurfaceVariant),
                         ),
+                      if (category != null) CategoryLabel(category!),
                       if (task.dueDate case final due?)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),

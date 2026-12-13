@@ -1,3 +1,4 @@
+import '../categories/category.dart';
 import 'task_dates.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +10,8 @@ import 'task_controller.dart';
 import 'task_draft.dart';
 
 class TaskEditor extends StatefulWidget {
-  const TaskEditor(this.initial, this.controller, {super.key});
+  const TaskEditor(this.initial, this.controller, this.categories, {super.key});
+  final List<TaskCategory> categories;
   final TaskDraft initial;
   final TaskController controller;
   @override
@@ -193,6 +195,32 @@ class _TaskEditorState extends State<TaskEditor> {
                           DropdownMenuItem(value: p, child: Text(p.label)),
                       ],
                       onChanged: (p) => draft.priority = p!,
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: draft.categoryId ?? '',
+                      decoration: const InputDecoration(labelText: 'Danh mục'),
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('Không có danh mục'),
+                        ),
+                        if (draft.categoryId != null &&
+                            !widget.categories.any(
+                              (c) => c.id == draft.categoryId,
+                            ))
+                          DropdownMenuItem(
+                            value: draft.categoryId,
+                            child: const Text('Danh mục chưa tải được'),
+                          ),
+                        for (final item in widget.categories)
+                          DropdownMenuItem(
+                            value: item.id,
+                            child: CategoryLabel(item),
+                          ),
+                      ],
+                      onChanged: (v) => draft.categoryId = v == '' ? null : v,
                     ),
                     const SizedBox(height: 8),
                     Wrap(

@@ -1,3 +1,5 @@
+import '../categories/category.dart';
+import '../categories/categories_screen.dart';
 import 'task_editor.dart';
 import 'task_draft.dart';
 import 'task_card.dart';
@@ -47,7 +49,11 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
       useSafeArea: true,
       enableDrag: false,
       isDismissible: false,
-      builder: (_) => TaskEditor(draft, controller),
+      builder: (_) => TaskEditor(
+        draft,
+        controller,
+        ref.read(categoriesProvider).value ?? [],
+      ),
     );
     if (!mounted) return;
     if (result is ApiError) throw result;
@@ -73,6 +79,7 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
   Widget _card(Task task) => TaskCard(
     key: ValueKey(task.id),
     task: task,
+    category: categories.where((c) => c.id == task.categoryId).firstOrNull,
     busy: busy.contains(task.id),
     edit: () => _edit(task),
     change: (s) => _change(task, s),
@@ -88,7 +95,10 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
 
   Future<void> _refresh() async {
     try {
-      await ref.read(tasksProvider.notifier).refresh();
+      await Future.wait([
+        ref.read(tasksProvider.notifier).refresh(),
+        ref.refresh(categoriesProvider.future),
+      ]);
     } catch (error) {
       _notify(messageOf(error));
     }
@@ -102,13 +112,24 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
     if (saved == true) _notify('Đã lưu hồ sơ');
   }
 
+  List<TaskCategory> get categories => ref.read(categoriesProvider).value ?? [];
+  void _categories() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+  );
   @override
   Widget build(BuildContext context) {
     final tasks = ref.watch(tasksProvider);
+    ref.watch(categoriesProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Brand(),
         actions: [
+          IconButton(
+            tooltip: 'Danh mục',
+            onPressed: _categories,
+            icon: const Icon(Icons.folder_outlined),
+          ),
           const ThemeButton(),
           IconButton(
             tooltip: 'Hồ sơ của bạn',
@@ -195,14 +216,24 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
             );
           }
           if (index == 1) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                tasks.isEmpty
-                    ? 'Danh sách đang trống'
-                    : 'Công việc (${tasks.length})',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (ref.read(categoriesProvider).hasError)
+                  TextButton(
+                    onPressed: () => ref.invalidate(categoriesProvider),
+                    child: const Text('Tải lại danh mục'),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    tasks.isEmpty
+                        ? 'Danh sách đang trống'
+                        : 'Công việc (${tasks.length})',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
             );
           }
           final task = tasks[index - 2];
