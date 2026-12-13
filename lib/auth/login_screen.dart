@@ -1,8 +1,14 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
+
+import '../core/api_client.dart';
 
 // Flutter giữ State khi dựng lại cùng loại widget ở cùng vị trí trong cây.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.apiClient});
+
+  // Test truyền client giả, ứng dụng tạo client khi người dùng nhấn nút.
+  final ApiClient? apiClient;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -18,8 +24,30 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordFocus = FocusNode();
   bool _isValid = false;
 
+  ApiClient? _localClient;
+  bool _checking = false;
+  HealthStatus? _health;
+
   // Giống useState(false). Khai báo trong build sẽ làm mất lựa chọn khi dựng lại.
   bool _passwordVisible = false;
+
+  // Chỉ gọi từ sự kiện nhấn nút. Gọi trong build sẽ gửi lại khi form đổi.
+  Future<void> _checkConnection() async {
+    if (_checking) return;
+    setState(() {
+      _checking = true;
+      _health = null;
+    });
+
+    final client = widget.apiClient ?? (_localClient ??= ApiClient());
+    final result = await client.checkHealth();
+    // Màn hình có thể đã đóng khi Future hoàn thành.
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _health = result;
+    });
+  }
 
   // Giữ cùng quy tắc email với Zod của Todart, kể cả địa chỉ có dấu +.
   static final _emailPattern = RegExp(
@@ -57,6 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
   // Tương tự cleanup của useEffect, giải phóng các đối tượng do State tạo.
   @override
   void dispose() {
+    _localClient?.close();
     _emailController.dispose();
     _passwordFocus.dispose();
     super.dispose();
@@ -73,6 +102,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final retry = _health != null && _health != HealthStatus.ok;
+    final action = retry ? 'Thử lại kết nối' : 'Kiểm tra kết nối';
 
     // Scaffold thu hẹp vùng hiển thị khi bàn phím mở. Cho cuộn nếu thiếu chỗ.
     return Scaffold(
@@ -170,6 +201,38 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(color: Color(0xFF11826B)),
                         ),
                       ),
+                    ],
+                    // Collection if loại bỏ cả phần kiểm tra API khỏi bản release.
+                    if (kDebugMode) ...[
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: _checking ? null : _checkConnection,
+                        icon: Icon(retry ? Icons.refresh : Icons.wifi_tethering),
+                        label: Text(_checking ? 'Đang kết nối…' : action),
+                      ),
+                      if (_health case final status?)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            switch (status) {
+                              HealthStatus.ok => 'Kết nối thành công',
+                              HealthStatus.invalidConfig =>
+                                'API_BASE_URL thiếu hoặc sai. Sửa cấu hình rồi chạy lại ứng dụng.',
+                              HealthStatus.offline =>
+                                'Không thể kết nối. Kiểm tra mạng hoặc adb reverse.',
+                              HealthStatus.timeout =>
+                                'Hết thời gian chờ. Vui lòng thử lại.',
+                              HealthStatus.serverError =>
+                                'Máy chủ trả về lỗi hoặc dữ liệu không hợp lệ.',
+                            },
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: status == HealthStatus.ok
+                                  ? const Color(0xFF11826B)
+                                  : theme.colorScheme.error,
+                            ),
+                          ),
+                        ),
                     ],
                   ],
                 ),
