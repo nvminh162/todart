@@ -1,15 +1,8 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { z } from "zod";
 import { checkOrigin, login, secret } from "./auth";
 import { database, newRecord } from "./db";
 import { ApiError, body, endpoint } from "./http";
-import { displayName } from "./validation";
-
-const credentials = z.strictObject({
-  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
-  password: z.string().min(8).max(128),
-});
-const registration = credentials.extend({ name: displayName });
+import { credentials, registration } from "./validation";
 
 // Salt riêng cho từng tài khoản. scrypt bất đồng bộ tránh chặn event loop của Node.js.
 function derive(password: string, salt: string) {

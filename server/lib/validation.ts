@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Chỉ chấp nhận ID MongoDB dạng chuỗi hex. Tránh đưa thẳng object của client vào bộ lọc.
-export const objectId = z.string().regex(/^[a-f\d]{24}$/i).toLowerCase();
+export const objectId = z.string().regex(/^[a-fA-F\d]{24}$/).toLowerCase();
 const title = z.string().trim().min(1).max(160);
 const status = z.enum(["todo", "in_progress", "done"]);
 const priority = z.enum(["low", "medium", "high"]);
@@ -55,7 +55,7 @@ export const taskQuery = z.strictObject({
 
 const categoryFields = {
   name: z.string().trim().min(1).max(60),
-  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
 };
 
 export const createCategory = z.strictObject({
@@ -65,6 +65,12 @@ export const createCategory = z.strictObject({
 export const editCategory = z.strictObject(categoryFields).partial().refine(nonempty);
 
 export const displayName = z.string().trim().min(1).max(80);
+export const credentials = z.strictObject({
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  password: z.string().min(8).max(128),
+});
+export const registration = credentials.extend({ name: displayName });
+export const googleLogin = z.strictObject({ idToken: z.string().min(1).max(16000) });
 export const editProfile = z.strictObject({
   name: displayName.optional(),
   bio: z.string().trim().max(300).nullable().optional(),

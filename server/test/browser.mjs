@@ -2,10 +2,46 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { join } from "node:path";
 
+// Dùng chung cookie với app, rồi kiểm tra Swagger tự gửi JWT cho các lần gọi tiếp theo.
+async function checkSwagger(context, origin) {
+  const tab = await context.newPage();
+  tab.setDefaultTimeout(8000);
+  await tab.goto(origin + "/swagger");
+  await tab.locator(".opblock").first().waitFor();
+  assert.equal(await tab.locator(".opblock").count(), 19);
+  if (process.env.UI_CAPTURES) {
+    await tab.screenshot({ path: join(process.env.UI_CAPTURES, "todart-swagger.png") });
+  }
+  async function execute(summary, path, body) {
+    const block = tab.locator(".opblock").filter({ has: tab.getByText(summary, { exact: true }) });
+    await block.locator(".opblock-summary-control").click();
+    if (body) await block.locator("textarea").first().fill(JSON.stringify(body));
+    const response = tab.waitForResponse((res) => new URL(res.url()).pathname === "/api/v1" + path);
+    await block.locator("button.execute").click();
+    await block.locator(".live-responses-table").waitFor();
+    return response;
+  }
+  const profile = await execute("Xem tài khoản hiện tại", "/users/me");
+  assert.equal((await profile.json()).data.email, "web@example.com");
+  const login = await execute("Đăng nhập bằng email", "/auth/login", {
+    email: "web@example.com", password: "browser-test-only",
+  });
+  assert.equal(login.status(), 200);
+  const task = await execute("Tạo công việc", "/tasks");
+  assert.equal(task.status(), 201);
+  assert.ok(task.request().headers().authorization?.startsWith("Bearer "));
+  const tasks = await execute("Tìm kiếm, lọc và phân trang", "/tasks");
+  assert.equal(tasks.status(), 200);
+  const logout = await execute("Hủy phiên hiện tại", "/auth/logout");
+  assert.equal(logout.status(), 200);
+  await tab.close();
+}
+
 // Chạy với một profile Chrome tạm và server do test tạo, không dùng cookie hoặc tài khoản thật.
 export async function checkWorkspace(origin) {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 950 }, timezoneId: "Asia/Ho_Chi_Minh" });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 950 }, timezoneId: "Asia/Ho_Chi_Minh" });
+  const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(6500);
@@ -125,6 +161,7 @@ export async function checkWorkspace(origin) {
     await save();
     await button("Mở menu").click();
     await page.locator(".account").filter({ hasText: "An" }).click();
+    await checkSwagger(page.context(), origin);
     await button("Đăng xuất").click();
     await button("Đăng ký ngay").waitFor();
     assert.deepEqual(errors, []);

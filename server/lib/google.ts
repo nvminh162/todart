@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { CodeChallengeMethod, OAuth2Client } from "google-auth-library";
 import { SignJWT, jwtVerify } from "jose";
 import { NextResponse } from "next/server";
-import { z } from "zod";
+import { googleLogin } from "./validation";
 import { cookieOptions, login, secret, webOrigin } from "./auth";
 import { database, newRecord } from "./db";
 import { ApiError, body, databaseFailure, endpoint } from "./http";
@@ -48,7 +48,7 @@ async function googleUser(idToken: string, nonce?: string) {
 }
 
 export const mobileGoogle = endpoint(async (request) => {
-  const { idToken } = z.strictObject({ idToken: z.string().min(1).max(16000) }).parse(await body(request));
+  const { idToken } = googleLogin.parse(await body(request));
   return login(await googleUser(idToken), "bearer");
 });
 

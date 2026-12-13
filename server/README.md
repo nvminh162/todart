@@ -54,6 +54,17 @@ Mở [Todart](http://localhost:3000/) hoặc [health](http://localhost:3000/api/
 
 Khi thử Flutter qua Samsung RDB, lấy serial có trạng thái `device` từ `adb devices -l`. Nếu phiên đó hỗ trợ reverse, chạy `adb -s $androidDeviceId reverse tcp:3000 tcp:3000` rồi dùng `http://127.0.0.1:3000/api/v1` trong bản debug. Có thể dùng luôn HTTPS Vercel cho điện thoại.
 
+## Thử API bằng Swagger UI
+
+Mở [Swagger UI](http://localhost:3000/swagger) khi server đang chạy. Trên Vercel, mở `/swagger` ngay trên tên miền đã deploy. Tải [OpenAPI JSON](http://localhost:3000/api/openapi.json) nếu cần import sang công cụ khác.
+
+1. Mở `GET /health` và bấm **Execute** để kiểm tra kết nối MongoDB.
+2. Nếu đã đăng nhập Todart trên cùng trình duyệt và cùng địa chỉ web, gọi ngay `GET /users/me`. Đăng nhập Google qua nút **Mở Todart** rồi quay lại tab Swagger.
+3. Với email và mật khẩu, mở `POST /auth/login` hoặc `POST /auth/register`, nhập thông tin và bấm **Execute**. Ở chế độ `bearer` mặc định, Swagger tự dùng token cho các lệnh sau trong tab. Tải lại trang để bỏ token. Nếu đã có phiên web, trình duyệt vẫn gửi cookie.
+4. Thử `POST /tasks` với nội dung mẫu, rồi `GET /tasks`. Sao chép `data.id` từ kết quả tạo để thử `PATCH /tasks/{id}/status` hoặc `DELETE /tasks/{id}`.
+
+Swagger gọi API thật. Dùng tài khoản thử nghiệm khi sửa hoặc xóa dữ liệu. Tránh chia sẻ ảnh hoặc lệnh curl có mật khẩu, cookie hay token.
+
 ## API và Postman
 
 Import [Todart.postman_collection.json](Todart.postman_collection.json). Biến `baseUrl` là origin, mặc định `http://localhost:3000`. Các nhóm 01–05 tạo email ngẫu nhiên và tự lưu token, taskId, categoryId. Chỉ chạy trên database dev vì tài khoản được giữ lại. Nhóm 06 dùng riêng cho Google. Web cần mở trình duyệt để duyệt consent. Không xuất lại collection kèm thông tin phiên thật.

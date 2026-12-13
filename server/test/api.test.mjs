@@ -389,6 +389,24 @@ test("checklist, đánh dấu, thời điểm hoàn thành và tương thích d�
   assert.equal(old.completedAt, null);
 });
 
+test("OpenAPI khớp với 19 thao tác REST trong Postman", async () => {
+  const doc = await (await fetch(origin + "/api/openapi.json")).json();
+  assert.equal(doc.openapi, "3.1.0");
+  assert.equal(doc.servers[0].url, "/api/v1");
+  const spec = Object.entries(doc.paths).flatMap(([path, methods]) =>
+    Object.keys(methods).map((method) => method.toUpperCase() + " " + path));
+  const postman = JSON.parse(await readFile("Todart.postman_collection.json", "utf8"));
+  const prefix = "{{baseUrl}}/api/v1";
+  const requests = postman.item.flatMap((group) => group.item.map(({ request }) => request))
+    .filter(({ url }) => url.startsWith(prefix))
+    .map(({ method, url }) => method + " " + url.slice(prefix.length).split("?")[0].replace(/{{(task|category)Id}}/g, "{id}"));
+  assert.equal(spec.length, 19);
+  assert.deepEqual(new Set(spec), new Set(requests));
+  assert.deepEqual(doc.paths["/auth/login"].post.security, []);
+  assert.ok(doc.paths["/tasks"].get.responses[401]);
+  assert.equal(doc.paths["/tasks"].get.parameters.find((p) => p.name === "limit").schema.default, 20);
+});
+
 if (process.env.TEST_BROWSER) {
   test("thao tác Todart trên trình duyệt desktop và điện thoại", async () => {
     const { checkWorkspace } = await import("./browser.mjs");
