@@ -1,3 +1,4 @@
+import 'package:todo_app/tasks/task_filters.dart';
 import 'package:todo_app/tasks/task_dates.dart';
 import 'package:todo_app/tasks/task_draft.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,5 +103,48 @@ void main() {
     draft.steps.clear();
     expect(draft.fields(), {'steps': []});
     expect(task.steps.single.done, isTrue);
+  });
+
+  test('Lọc kết hợp, không đổi mảng nguồn và xếp hạn trống cuối', () {
+    final tasks = [
+      Task.fromJson(row('1')),
+      Task.fromJson({
+        ...row('2'),
+        'dueDate': '2026-01-05T00:00:00Z',
+        'categoryId': 'a',
+        'steps': [
+          {'title': 'Mua GIẤY', 'done': false},
+        ],
+      }),
+    ];
+    final filter = TaskFilters()..order = Order.due;
+    expect(filter.apply(tasks).first.id, '2');
+    expect(tasks.first.id, '1');
+    filter
+      ..query = 'giấy'
+      ..category = 'a'
+      ..priority = Priority.medium;
+    expect(filter.apply(tasks).single.id, '2');
+    filter.category = '';
+    expect(filter.apply(tasks), isEmpty);
+  });
+  test('Lịch qua tháng, tính cả việc đã xong và điền đúng ngày tạo', () {
+    final now = DateTime(2026, 1, 30, 15);
+    final tasks = [
+      for (final i in [0, 6, 7])
+        Task.fromJson({
+          ...row('$i'),
+          'dueDate': calendarDay(now, i).toUtc().toIso8601String(),
+          'status': 'done',
+        }),
+      Task.fromJson(row('4')),
+    ];
+    expect(groupTasks(tasks, Group.week, now).length, 2);
+    expect(groupTasks(tasks, Group.today, now).single.id, '0');
+    expect(groupTasks(tasks, Group.done, now).length, 3);
+    expect(
+      newDraft(Group.week, now, day: calendarDay(now, 2)).dueDate,
+      DateTime(2026, 2, 1, 23, 59),
+    );
   });
 }
