@@ -1,3 +1,4 @@
+import 'package:todo_app/stats/summary_screen.dart';
 import 'package:todo_app/tasks/task_filters.dart';
 import 'package:todo_app/tasks/task_dates.dart';
 import 'package:todo_app/tasks/task_draft.dart';
@@ -146,5 +147,26 @@ void main() {
       newDraft(Group.week, now, day: calendarDay(now, 2)).dueDate,
       DateTime(2026, 2, 1, 23, 59),
     );
+  });
+
+  test('Tiến độ rỗng và hoàn thành qua nửa đêm', () {
+    expect(completionRatio(0, 0), 0);
+    final now = DateTime(2026, 1, 2);
+    final tasks = [
+      for (final minute in [-1, 1])
+        Task.fromJson({
+          ...row('$minute'),
+          'status': 'done',
+          'completedAt': now
+              .add(Duration(minutes: minute))
+              .toUtc()
+              .toIso8601String(),
+        }),
+      Task.fromJson({...row('3'), 'status': 'done'}),
+    ];
+    final week = completionWeek(tasks, now);
+    expect(week.length, 7);
+    expect(week[now], 1);
+    expect(week[calendarDay(now, -1)], 1);
   });
 }

@@ -1,3 +1,4 @@
+import '../stats/summary_screen.dart';
 import 'task_board.dart';
 
 import 'dart:async';
@@ -221,6 +222,17 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
                   _select(g);
                 },
               ),
+            ListTile(
+              leading: const Icon(Icons.bar_chart_rounded),
+              title: const Text('Thống kê'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SummaryScreen()),
+                );
+              },
+            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.folder_outlined),
