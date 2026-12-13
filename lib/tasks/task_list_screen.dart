@@ -1,3 +1,5 @@
+import 'task_board.dart';
+
 import 'dart:async';
 
 import 'task_toolbar.dart';
@@ -98,37 +100,39 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
     }
   }
 
-  Future<void> _edit([Task? task]) => _act(task?.id ?? 'new', () async {
-    final controller = ref.read(tasksProvider.notifier);
-    final draft = task == null
-        ? newDraft(group, DateTime.now(), category: folder, day: day)
-        : TaskDraft(await controller.repository.get(task.id));
-    if (!mounted) return;
-    final result = await showModalBottomSheet<Object>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      enableDrag: false,
-      isDismissible: false,
-      builder: (_) => TaskEditor(
-        draft,
-        controller,
-        ref.read(categoriesProvider).value ?? [],
-      ),
-    );
-    if (!mounted) return;
-    if (result is ApiError) throw result;
-    if (result is String) _notify(result);
-    if (result is Task) {
-      if (task?.id != result.id &&
-          _visible(
-            groupTasks([result], group, DateTime.now(), category: folder),
-          ).isEmpty) {
-        _select(Group.all);
-      }
-      _notify('Đã lưu công việc');
-    }
-  });
+  Future<void> _edit([Task? task, TaskStatus? preset]) =>
+      _act(task?.id ?? 'new', () async {
+        final controller = ref.read(tasksProvider.notifier);
+        final draft = task == null
+            ? newDraft(group, DateTime.now(), category: folder, day: day)
+            : TaskDraft(await controller.repository.get(task.id));
+        if (preset != null) draft.status = preset;
+        if (!mounted) return;
+        final result = await showModalBottomSheet<Object>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          enableDrag: false,
+          isDismissible: false,
+          builder: (_) => TaskEditor(
+            draft,
+            controller,
+            ref.read(categoriesProvider).value ?? [],
+          ),
+        );
+        if (!mounted) return;
+        if (result is ApiError) throw result;
+        if (result is String) _notify(result);
+        if (result is Task) {
+          if (task?.id != result.id &&
+              _visible(
+                groupTasks([result], group, DateTime.now(), category: folder),
+              ).isEmpty) {
+            _select(Group.all);
+          }
+          _notify('Đã lưu công việc');
+        }
+      });
 
   Future<void> _change(Task task, TaskStatus? status) =>
       _act(task.id, () async {
@@ -256,6 +260,7 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(preferencesProvider.select((s) => s.board));
     final tasks = ref.watch(tasksProvider);
     final groups = ref.watch(categoriesProvider);
     if (groups.hasValue && !groups.isLoading) {
@@ -340,6 +345,7 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
         categories.where((c) => c.id == folder).firstOrNull?.name ??
         group.label;
     final visible = _visible(tasks);
+    final board = ref.read(preferencesProvider).board;
     final done = tasks.where((t) => t.status == TaskStatus.done).length;
     final ratio = tasks.isEmpty ? 0.0 : done / tasks.length;
     // Như FlatList, chỉ dựng những thẻ cần hiển thị. Header cuộn cùng danh sách.
@@ -350,7 +356,7 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 90),
-        itemCount: visible.length + 2,
+        itemCount: board ? 3 : visible.length + 2,
         itemBuilder: (context, index) {
           if (index == 0) {
             return Landscape(
@@ -421,10 +427,21 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
+                      IconButton(
+                        tooltip: board ? 'Danh sách' : 'Bảng',
+                        icon: Icon(
+                          board
+                              ? Icons.view_list_outlined
+                              : Icons.view_kanban_outlined,
+                        ),
+                        onPressed: () => ref
+                            .read(preferencesProvider.notifier)
+                            .change(board: !board),
+                      ),
                     ],
                   ),
                 ),
-                if (visible.isEmpty)
+                if (visible.isEmpty && !board)
                   Center(
                     child: Column(
                       children: [
@@ -449,6 +466,14 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
                     ),
                   ),
               ],
+            );
+          }
+          if (board) {
+            return TaskBoard(
+              visible,
+              _card,
+              _change,
+              (status) => _edit(null, status),
             );
           }
           return _card(visible[index - 2]);
