@@ -40,30 +40,7 @@ Dừng phiên cũ bằng `q` rồi chạy lại lệnh đầy đủ khi thay plu
 
 ## 3. Tự ký và build khi cần
 
-Giữ nguyên applicationId `com.fluttermastery.todo_app`. Xem [hướng dẫn ký Android của Flutter](https://docs.flutter.dev/deployment/android#sign-the-app). Nếu đã có khóa của app, dùng lại. Với app mới, tạo khóa bên ngoài repo một lần và lưu bản sao an toàn.
-
-```powershell
-Set-Location 'D:\Projects\todart\mobile'
-New-Item -ItemType Directory -Force -Path 'D:\Keys'
-& 'D:\AppData\Android\Android Studio\jbr\bin\keytool.exe' -genkeypair -v -keystore 'D:\Keys\todart.jks' -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias todart
-```
-
-Tạo `android/key.properties` trên máy. Điền bốn dòng với `storeFile=D:/Keys/todart.jks`, `keyAlias=todart`, `storePassword` và `keyPassword` theo dạng tên=giá trị. Không đặt dấu nháy quanh giá trị. File này và khóa ký phải nằm ngoài commit.
-
-```powershell
-git check-ignore android/key.properties env/dev.json env/prod.json
-.\android\gradlew.bat -p android signingReport
-```
-
-Đối chiếu alias và SHA-1 của cả debug lẫn release. Trong cùng Google Cloud project với Web Client ID, tạo OAuth client loại Android tương ứng từng cặp applicationId và SHA-1. Xem [thiết lập Google Sign-In Android](https://pub.dev/packages/google_sign_in_android). Không dùng client secret trong mobile.
-
-Chỉ tiếp tục khi đã có chữ ký release. Kiểm tra URL rồi tự build nếu muốn.
-
-```powershell
-$config = Get-Content -Raw env/prod.json | ConvertFrom-Json
-if ($config.API_BASE_URL -ne 'https://todart-alpha.vercel.app/api/v1') { throw 'Kiểm tra API_BASE_URL cho prod.' }
-flutter build apk --release --dart-define-from-file=env/prod.json
-adb -s $androidDeviceId install -r .\build\app\outputs\flutter-apk\app-release.apk
-```
-
-Bản debug và bản release có thể khác chữ ký. Nếu Android báo xung đột chữ ký, hãy dùng thiết bị thử sạch hoặc sao lưu dữ liệu cần thiết trước khi gỡ bản debug. Mở Todart từ launcher, lặp lại các mục A/B và Google ở trên. Kiểm tra không còn nút kiểm tra kết nối debug.
+1. Trên [máy Windows mới](../README.md#chuẩn-bị-máy-build), chuẩn bị SDK và khôi phục cấu hình prod.
+2. [Thiết lập khóa ký release](../README.md#khóa-ký-release). Dùng lại keystore Todart nếu đã có.
+3. [Build và kiểm tra APK](../README.md#build-và-kiểm-tra-apk). Chỉ tiếp tục khi chữ ký đúng và kiểm tra căn chỉnh thành công.
+4. [Cài trên Android](../README.md#cài-trên-android), mở Todart từ launcher và thử lại các mục A/B và Google ở trên với web Vercel. Kiểm tra nút kiểm tra kết nối debug đã ẩn.
