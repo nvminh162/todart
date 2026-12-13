@@ -5,7 +5,7 @@ import 'auth/auth_controller.dart';
 import 'auth/login_screen.dart';
 import 'core/api_client.dart';
 import 'core/preferences.dart';
-import 'profile/profile_screen.dart';
+import 'tasks/task_list_screen.dart';
 
 void main() => runApp(const ProviderScope(child: TodartApp()));
 
@@ -75,27 +75,7 @@ class TodartApp extends ConsumerWidget {
         ),
         data: (session) => session == null
             ? LoginScreen(notice: ref.read(authProvider.notifier).notice)
-            : Scaffold(
-                body: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Xin chào, ${session.user.name}'),
-                      Builder(
-                        builder: (context) => TextButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<bool>(
-                              builder: (_) => ProfileScreen(session.user),
-                            ),
-                          ),
-                          child: const Text('Hồ sơ của bạn'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            : TaskListScreen(session.user),
       ),
     );
   }
