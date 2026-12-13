@@ -1,3 +1,7 @@
+import 'task_editor.dart';
+import 'task_draft.dart';
+import 'task_card.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +21,63 @@ class TaskListScreen extends ConsumerStatefulWidget {
 }
 
 class _TaskListScreenState extends ConsumerState<TaskListScreen> {
+  final busy = <String>{};
+  Future<void> _act(String id, Future<void> Function() action) async {
+    if (!busy.add(id)) return;
+    setState(() {});
+    try {
+      await action();
+    } catch (error) {
+      _notify(messageOf(error));
+      if (mounted && error is ApiError && error.status == 404) await _refresh();
+    } finally {
+      if (mounted) setState(() => busy.remove(id));
+    }
+  }
+
+  Future<void> _edit([Task? task]) => _act(task?.id ?? 'new', () async {
+    final controller = ref.read(tasksProvider.notifier);
+    final draft = TaskDraft(
+      task == null ? null : await controller.repository.get(task.id),
+    );
+    if (!mounted) return;
+    final result = await showModalBottomSheet<Object>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      enableDrag: false,
+      isDismissible: false,
+      builder: (_) => TaskEditor(draft, controller),
+    );
+    if (!mounted) return;
+    if (result is ApiError) throw result;
+    if (result is String) _notify(result);
+    if (result is Task) {
+      _notify('Đã lưu công việc');
+    }
+  });
+
+  Future<void> _change(Task task, TaskStatus? status) =>
+      _act(task.id, () async {
+        if (status == task.status) return;
+        await ref
+            .read(tasksProvider.notifier)
+            .save(
+              task.id,
+              status == null
+                  ? {'starred': !task.starred}
+                  : {'status': status.code},
+              statusOnly: status != null,
+            );
+      });
+  Widget _card(Task task) => TaskCard(
+    key: ValueKey(task.id),
+    task: task,
+    busy: busy.contains(task.id),
+    edit: () => _edit(task),
+    change: (s) => _change(task, s),
+  );
+
   void _notify(String text) {
     if (mounted) {
       ScaffoldMessenger.of(context)
@@ -60,6 +121,13 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
           const SizedBox(width: 8),
         ],
       ),
+      floatingActionButton: tasks.hasValue
+          ? FloatingActionButton(
+              tooltip: 'Thêm công việc',
+              onPressed: () => _edit(),
+              child: const Icon(Icons.add),
+            )
+          : null,
       body: SafeArea(
         child: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -138,22 +206,9 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
             );
           }
           final task = tasks[index - 2];
-          return TaskCard(key: ValueKey(task.id), task: task);
+          return _card(task);
         },
       ),
     );
   }
-}
-
-class TaskCard extends StatelessWidget {
-  const TaskCard({super.key, required this.task});
-  final Task task;
-  @override
-  Widget build(BuildContext context) => Card.outlined(
-    margin: const EdgeInsets.only(bottom: 10),
-    child: ListTile(
-      title: Text(task.title),
-      subtitle: Text('${task.status.label} · ${task.priority.label}'),
-    ),
-  );
 }

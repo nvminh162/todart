@@ -19,4 +19,23 @@ class TaskRepository {
       }
     }
   }
+
+  Future<Task> get(String id) async =>
+      Task.fromJson((await api.request('/tasks/$id'))['data']);
+
+  Future<Task> save(String? id, Json fields, {bool statusOnly = false}) async {
+    final path = id == null
+        ? '/tasks'
+        : '/tasks/$id${statusOnly ? '/status' : ''}';
+    final result = await api.request(
+      path,
+      method: id == null ? 'POST' : 'PATCH',
+      body: fields,
+    );
+    return Task.fromJson(result['data']);
+  }
+
+  Future<void> delete(String id) async {
+    await api.request('/tasks/$id', method: 'DELETE');
+  }
 }
