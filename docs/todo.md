@@ -53,7 +53,20 @@ flutter devices
 flutter run -d $androidDeviceId
 ```
 
-**Từ bài 03** · Chạy backend trong cửa sổ riêng nếu chưa chạy. Kiểm tra trên PC trước.
+### Hai môi trường trên Galaxy
+
+Từ bài 03 chọn một trong hai lệnh chạy bên dưới. Bài 01–02 chỉ có giao diện nên vẫn chạy được khi thiếu file cấu hình. Flutter đọc file JSON lúc biên dịch qua `lib/core/config/app_config.dart`. Khi đổi môi trường, dừng app bằng `q` rồi chạy lại lệnh đầy đủ.
+
+Nếu vừa clone repo, sao chép `env/example.json` thành `env/dev.json` và `env/prod.json`. Dev giữ `http://127.0.0.1:3000/api/v1`, prod đặt `API_BASE_URL` thành `https://todart-alpha.vercel.app/api/v1`. Từ bài 08, điền `GOOGLE_WEB_CLIENT_ID` bằng Web Client ID trùng với `GOOGLE_CLIENT_ID` của backend tương ứng. Không đưa mật khẩu, client secret, URI MongoDB hay JWT vào app. Git chỉ lưu file mẫu.
+
+**Prod · Vercel** dùng HTTPS trực tiếp. Chỉ cần RDB để chạy app trên Galaxy, không cần reverse hay khởi động Next.js trên máy. Dùng tài khoản thử vì thao tác ghi tác động đến dữ liệu trên server. Chọn file prod vẫn có thể chạy Flutter ở chế độ debug.
+
+```powershell
+Set-Location 'D:\Projects\todart\mobile'
+flutter run -d $androidDeviceId --dart-define-from-file=env/prod.json
+```
+
+**Dev · Local** dùng backend trên PC. Chạy trong cửa sổ riêng nếu chưa mở.
 
 ```powershell
 Set-Location 'D:\Projects\todart\server'
@@ -67,11 +80,12 @@ Set-Location 'D:\Projects\todart\mobile'
 Invoke-RestMethod 'http://localhost:3000/api/v1/health'
 adb -s $androidDeviceId reverse tcp:3000 tcp:3000
 adb -s $androidDeviceId reverse --list
-$apiBaseUrl = 'http://127.0.0.1:3000/api/v1'
-flutter run -d $androidDeviceId --dart-define="API_BASE_URL=$apiBaseUrl"
+flutter run -d $androidDeviceId --dart-define-from-file=env/dev.json
 ```
 
-Khi thêm plugin native hoặc đổi `--dart-define`, chạy lại cả lệnh `flutter run`. Sau khi đổi phiên RDB, kiểm tra serial và thiết lập lại reverse. Kiểm tra code trong thư mục mobile bằng `flutter analyze` và `flutter test`.
+Khi thêm plugin native, chạy lại cả lệnh `flutter run`. Sau khi đổi phiên RDB, kiểm tra serial và thiết lập lại reverse nếu dùng dev. Kiểm tra code trong thư mục mobile bằng `flutter analyze` và `flutter test`.
+
+**Google trên web** dùng redirect URI `http://localhost:3000/api/auth/callback/google` và `https://todart-alpha.vercel.app/api/auth/callback/google`. Trên Vercel đặt `APP_URL=https://todart-alpha.vercel.app` cho Production rồi deploy lại backend. Mobile gửi ID token đến `POST /auth/google` dưới tiền tố `/api/v1`.
 
 ## Prompt từng bài
 
@@ -100,7 +114,7 @@ Trên màn hình 01, dùng Form, GlobalKey, TextFormField và focus để chuy�
 ```text
 Triển khai duy nhất bài 03 “Galaxy gọi API thật” trong Todart Mobile. Đọc phần Quy ước chung cho Agent ở docs/todo.md. Kế thừa đến bài 02 trên master.
 
-Dùng flutter pub add dio. Thêm core/api_client.dart đọc API_BASE_URL từ String.fromEnvironment, kiểm tra URL, giữ đúng tiền tố /api/v1, cấu hình timeout và ánh xạ DioException. Thêm quyền INTERNET trong AndroidManifest chính, chỉ cho phép HTTP tới 127.0.0.1 trong cấu hình debug khi cần. Trên form 02 thêm thao tác kiểm tra kết nối chỉ ở debug, gọi GET /health và đọc data.status. Tách lỗi cấu hình, mất mạng và lỗi server. Đối chiếu Dio với Axios và Future với Promise.
+Dùng flutter pub add dio. Thêm core/api_client.dart dùng AppConfig.apiBaseUrl từ lib/core/config/app_config.dart, kiểm tra URL, giữ đúng tiền tố /api/v1, cấu hình timeout và ánh xạ DioException. Thêm quyền INTERNET trong AndroidManifest chính, chỉ cho phép HTTP tới 127.0.0.1 trong cấu hình debug khi cần. Trên form 02 thêm thao tác kiểm tra kết nối chỉ ở debug, gọi GET /health và đọc data.status. Tách lỗi cấu hình, mất mạng và lỗi server. Đối chiếu Dio với Axios và Future với Promise.
 
 Đạt khi Galaxy báo kết nối thành công khi API trả ok. URL sai báo lỗi và cho thử lại. Test bằng client giả, không gọi mạng khi build widget.
 ```
@@ -150,7 +164,7 @@ Triển khai duy nhất bài 07 “Đăng xuất và xử lý 401” trong Todar
 ```text
 Triển khai duy nhất bài 08 “Đăng nhập Google Android” trong Todart Mobile. Đọc phần Quy ước chung cho Agent ở docs/todo.md. Kế thừa đến bài 07 trên master.
 
-Dùng flutter pub add google_sign_in và API đúng phiên bản đã cài. Thêm nút “Tiếp tục với Google” như web. Đọc GOOGLE_WEB_CLIENT_ID từ --dart-define làm serverClientId. Hướng dẫn tôi lấy SHA-1 bằng .\android\gradlew.bat -p android signingReport và tạo OAuth Android cho com.fluttermastery.todo_app. POST /auth/google với idToken của Google rồi dùng phiên Todart như 06. Xử lý hủy, thiếu cấu hình, 409 và lỗi dịch vụ Google. Không nhúng client secret, không đi qua callback web. Đưa lệnh chạy có cả hai define cho các bài sau.
+Dùng flutter pub add google_sign_in và API đúng phiên bản đã cài. Thêm nút “Tiếp tục với Google” như web. Dùng AppConfig.googleWebClientId làm serverClientId. Hướng dẫn tôi lấy SHA-1 bằng .\android\gradlew.bat -p android signingReport và tạo OAuth Android cho com.fluttermastery.todo_app. POST /auth/google với idToken của Google rồi dùng phiên Todart như 06. Xử lý hủy, thiếu cấu hình, 409 và lỗi dịch vụ Google. Không nhúng client secret, không đi qua callback web. Đưa lệnh chạy với --dart-define-from-file theo môi trường.
 
 Đạt khi hủy chọn tài khoản vẫn ở form. Google hợp lệ vào đúng hồ sơ web. Nếu RDB không cho đăng nhập Google, dùng fake để kiểm tra luồng và ghi rõ chưa thử OAuth thật.
 ```
@@ -370,7 +384,7 @@ Tạo theme sáng/tối của Todart theo globals.css và đặt nút chuyển �
 ```text
 Triển khai duy nhất bài 30 “Kiểm tra luồng hoàn chỉnh và chuẩn bị APK” trong Todart Mobile. Đọc phần Quy ước chung cho Agent ở docs/todo.md. Kế thừa đến bài 29 trên master.
 
-Rà test/ và bổ sung đúng phần thiếu bằng fake cho phiên, hai tài khoản, phân trang, CRUD, hết hạn, thống kê và một widget flow đăng nhập → tạo → hoàn thành → đăng xuất. Đưa checklist đối chiếu Galaxy với web qua refresh. Rà tên hiển thị Todart, quyền INTERNET và cấu hình release bắt buộc HTTPS thật, không mặc định localhost, IP nội bộ hay emulator. Hướng dẫn tôi tự chạy flutter analyze, flutter test, signingReport, cấu hình ký ngoài Git và flutter build apk --release với API_BASE_URL và GOOGLE_WEB_CLIENT_ID. Nhắc SHA-1 release cho Google. Không tự build, đổi applicationId hay sửa backend.
+Rà test/ và bổ sung đúng phần thiếu bằng fake cho phiên, hai tài khoản, phân trang, CRUD, hết hạn, thống kê và một widget flow đăng nhập → tạo → hoàn thành → đăng xuất. Đưa checklist đối chiếu Galaxy với web qua refresh. Rà tên hiển thị Todart, quyền INTERNET và cấu hình release bắt buộc HTTPS thật, không mặc định localhost, IP nội bộ hay emulator. Hướng dẫn tôi tự chạy flutter analyze, flutter test, signingReport, cấu hình ký ngoài Git và flutter build apk --release --dart-define-from-file=env/prod.json. Nhắc SHA-1 release cho Google. Không tự build, đổi applicationId hay sửa backend.
 
 Đạt khi checklist có đủ bước để tôi tự xác minh APK cài được, A thấy dữ liệu của A trên web, B không thấy dữ liệu A và đăng xuất xong mở lại vẫn ở form. Dừng ở bài cuối.
 ```

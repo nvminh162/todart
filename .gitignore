@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Giữ cấu hình từng môi trường trên máy, chỉ chia sẻ file mẫu.
+/env/*.json
+!/env/example.json
