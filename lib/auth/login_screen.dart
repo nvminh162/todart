@@ -1,20 +1,26 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api_client.dart';
 
-// Flutter giữ State khi dựng lại cùng loại widget ở cùng vị trí trong cây.
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.apiClient});
+import '../core/brand.dart';
+import '../core/preferences.dart';
+import 'auth_controller.dart';
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key, this.apiClient, this.notice});
+  final String? notice;
 
   // Test truyền client giả, ứng dụng tạo client khi người dùng nhấn nút.
   final ApiClient? apiClient;
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   // Như useRef, key giữ liên kết đến FormState qua nhiều lần build.
   final _formKey = GlobalKey<FormState>();
 
@@ -22,7 +28,10 @@ class _LoginScreenState extends State<LoginScreen> {
   // ta thường phải đồng bộ value và onChangeText qua state sau mỗi lần gõ.
   final _emailController = TextEditingController();
   final _passwordFocus = FocusNode();
-  bool _isValid = false;
+  final _password = TextEditingController();
+  final _name = TextEditingController();
+  bool _register = false, _busy = false;
+  late String? _error = widget.notice;
 
   ApiClient? _localClient;
   bool _checking = false;
@@ -74,12 +83,34 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  void _checkInput() {
+  // Giữ form và bản nháp khi lỗi. Khóa cả nút và phím Done trong lúc chờ.
+  Future<void> _submit({bool google = false}) async {
+    if (_busy) return;
     FocusScope.of(context).unfocus();
-    // Chỉ sửa nội dung khi kiểm tra để con trỏ không nhảy trong lúc gõ.
-    _emailController.text = _emailController.text.trim();
-    final valid = _formKey.currentState!.validate();
-    setState(() => _isValid = valid);
+    if (!google) {
+      _emailController.text = _emailController.text.trim();
+      if (!_formKey.currentState!.validate()) return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final auth = ref.read(authProvider.notifier);
+      if (google) {
+        await auth.google();
+      } else {
+        await auth.signIn(
+          email: _emailController.text,
+          password: _password.text,
+          name: _register ? _name.text : null,
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = messageOf(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   // Tương tự cleanup của useEffect, giải phóng các đối tượng do State tạo.
@@ -87,6 +118,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _localClient?.close();
     _emailController.dispose();
+    _password.dispose();
+    _name.dispose();
     _passwordFocus.dispose();
     super.dispose();
   }
@@ -105,181 +138,245 @@ class _LoginScreenState extends State<LoginScreen> {
     final retry = _health != null && _health != HealthStatus.ok;
     final action = retry ? 'Thử lại kết nối' : 'Kiểm tra kết nối';
 
-    // Scaffold thu hẹp vùng hiển thị khi bàn phím mở. Cho cuộn nếu thiếu chỗ.
+    final title = _register ? 'Tạo tài khoản' : 'Chào mừng trở lại';
+    final actionText = _register ? 'Đăng ký' : 'Đăng nhập';
+    // Khi mở bàn phím, cuộn cả banner để có đủ chỗ trên Galaxy.
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 390),
-              child: Form(
-                key: _formKey,
-                // Chỉ kiểm tra lại khi đang sửa lỗi, tránh báo lỗi lúc mới gõ.
-                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
-                onChanged: () {
-                  if (_isValid) setState(() => _isValid = false);
-                },
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Landscape(
+                rounded: false,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _Brand(),
-                    const SizedBox(height: 40),
+                    Row(
+                      children: [
+                        Expanded(child: Brand()),
+                        ThemeButton(),
+                      ],
+                    ),
+                    SizedBox(height: 22),
                     Text(
-                      'Chào mừng trở lại',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.7,
+                      'Mỗi ngày,\nmột bước tiến.',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                        letterSpacing: -1,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Đăng nhập để tiếp tục với Todart.',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: const Color(0xFF697189),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      controller: _emailController,
-                      validator: _validateEmail,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      // Giống passwordRef.current.focus() khi nhấn Next trong RN.
-                      onEditingComplete: _passwordFocus.requestFocus,
-                      autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        hintText: 'ban@example.com',
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    // Như secureTextEntry của RN, obscureText chỉ đổi cách hiển thị.
-                    // TextFormField tự quản lý controller khi ta chỉ cần validator.
-                    TextFormField(
-                      focusNode: _passwordFocus,
-                      validator: _validatePassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _checkInput(),
-                      obscureText: !_passwordVisible,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: InputDecoration(
-                        labelText: 'Mật khẩu',
-                        hintText: 'Ít nhất 8 ký tự',
-                        suffixIcon: IconButton(
-                          tooltip: _passwordVisible
-                              ? 'Ẩn mật khẩu'
-                              : 'Hiện mật khẩu',
-                          onPressed: _togglePassword,
-                          icon: Icon(
-                            _passwordVisible
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: _checkInput,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                      ),
-                      child: const Text('Kiểm tra thông tin'),
-                    ),
-                    if (_isValid) ...[
-                      const SizedBox(height: 12),
-                      Semantics(
-                        liveRegion: true,
-                        child: const Text(
-                          'Thông tin hợp lệ',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF11826B)),
-                        ),
-                      ),
-                    ],
-                    // Collection if loại bỏ cả phần kiểm tra API khỏi bản release.
-                    if (kDebugMode) ...[
-                      const SizedBox(height: 8),
-                      TextButton.icon(
-                        onPressed: _checking ? null : _checkConnection,
-                        icon: Icon(retry ? Icons.refresh : Icons.wifi_tethering),
-                        label: Text(_checking ? 'Đang kết nối…' : action),
-                      ),
-                      if (_health case final status?)
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            switch (status) {
-                              HealthStatus.ok => 'Kết nối thành công',
-                              HealthStatus.invalidConfig =>
-                                'API_BASE_URL thiếu hoặc sai. Sửa cấu hình rồi chạy lại ứng dụng.',
-                              HealthStatus.offline =>
-                                'Không thể kết nối. Kiểm tra mạng hoặc adb reverse.',
-                              HealthStatus.timeout =>
-                                'Hết thời gian chờ. Vui lòng thử lại.',
-                              HealthStatus.serverError =>
-                                'Máy chủ trả về lỗi hoặc dữ liệu không hợp lệ.',
-                            },
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: status == HealthStatus.ok
-                                  ? const Color(0xFF11826B)
-                                  : theme.colorScheme.error,
-                            ),
-                          ),
-                        ),
-                    ],
+                    SizedBox(height: 38),
                   ],
                 ),
               ),
-            ),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 448),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 30, 24, 18),
+                    child: Form(
+                      key: _formKey,
+                      autovalidateMode:
+                          AutovalidateMode.onUserInteractionIfError,
+                      onChanged: () {
+                        if (_error != null) setState(() => _error = null);
+                      },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            title,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: -.6,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _register
+                                ? 'Bắt đầu kế hoạch đầu tiên của bạn.'
+                                : 'Đăng nhập để tiếp tục với Todart.',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                              foregroundColor: theme.colorScheme.onSurface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                            ),
+                            onPressed: _busy
+                                ? null
+                                : () => _submit(google: true),
+                            icon: SvgPicture.asset(
+                              'assets/google.svg',
+                              width: 20,
+                            ),
+                            label: const Text('Tiếp tục với Google'),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 18),
+                            child: Row(
+                              children: [
+                                Expanded(child: Divider()),
+                                Text('   hoặc   '),
+                                Expanded(child: Divider()),
+                              ],
+                            ),
+                          ),
+                          if (_register) ...[
+                            TextFormField(
+                              controller: _name,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Tên hiển thị',
+                                hintText: 'Tên của bạn',
+                              ),
+                              validator: (value) =>
+                                  value!.trim().isEmpty ||
+                                      value.trim().length > 80
+                                  ? 'Tên cần từ 1 đến 80 ký tự'
+                                  : null,
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                          TextFormField(
+                            controller: _emailController,
+                            validator: _validateEmail,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            // Giống passwordRef.current.focus() khi nhấn Next trong RN.
+                            onEditingComplete: _passwordFocus.requestFocus,
+                            autocorrect: false,
+                            decoration: const InputDecoration(
+                              labelText: 'Email',
+                              hintText: 'ban@example.com',
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          // Như secureTextEntry của RN, obscureText chỉ đổi cách hiển thị.
+
+                          TextFormField(
+                            focusNode: _passwordFocus,
+                            validator: _validatePassword,
+                            textInputAction: TextInputAction.done,
+                            controller: _password,
+                            onFieldSubmitted: (_) => _submit(),
+                            obscureText: !_passwordVisible,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            decoration: InputDecoration(
+                              labelText: 'Mật khẩu',
+                              hintText: 'Ít nhất 8 ký tự',
+                              suffixIcon: IconButton(
+                                tooltip: _passwordVisible
+                                    ? 'Ẩn mật khẩu'
+                                    : 'Hiện mật khẩu',
+                                onPressed: _togglePassword,
+                                icon: Icon(
+                                  _passwordVisible
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+
+                          if (_error != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  _error!,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          FilledButton.icon(
+                            onPressed: _busy ? null : () => _submit(),
+                            label: Text(_busy ? 'Đang xử lý…' : actionText),
+                            icon: const Icon(Icons.arrow_forward, size: 18),
+                            iconAlignment: IconAlignment.end,
+                          ),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                _register
+                                    ? 'Đã có tài khoản?'
+                                    : 'Chưa có tài khoản?',
+                              ),
+                              TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () {
+                                        FocusScope.of(context).unfocus();
+                                        _formKey.currentState!.clearError();
+                                        _password.clear();
+                                        setState(() {
+                                          _register = !_register;
+                                          _error = null;
+                                        });
+                                      },
+                                child: Text(
+                                  _register ? 'Đăng nhập' : 'Đăng ký ngay',
+                                ),
+                              ),
+                            ],
+                          ),
+                          // Collection if loại bỏ cả phần kiểm tra API khỏi bản release.
+                          if (kDebugMode) ...[
+                            const SizedBox(height: 8),
+                            TextButton.icon(
+                              onPressed: _checking ? null : _checkConnection,
+                              icon: Icon(
+                                retry ? Icons.refresh : Icons.wifi_tethering,
+                              ),
+                              label: Text(_checking ? 'Đang kết nối…' : action),
+                            ),
+                            if (_health case final status?)
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  switch (status) {
+                                    HealthStatus.ok => 'Kết nối thành công',
+                                    HealthStatus.invalidConfig => 'API_BASE_URL thiếu hoặc sai. Sửa cấu hình rồi chạy lại ứng dụng.',
+                                    HealthStatus.offline => 'Không thể kết nối. Kiểm tra mạng hoặc adb reverse.',
+                                    HealthStatus.timeout =>
+                                      'Hết thời gian chờ. Vui lòng thử lại.',
+                                    HealthStatus.serverError => 'Máy chủ trả về lỗi hoặc dữ liệu không hợp lệ.',
+                                  },
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: status == HealthStatus.ok
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.error,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
-}
-
-// Tách logo tĩnh như một component con để dễ đọc bố cục màn hình.
-class _Brand extends StatelessWidget {
-  const _Brand();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Transform.rotate(
-          angle: -0.12,
-          child: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(11),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF9383FF), Color(0xFF5642CE)],
-              ),
-            ),
-            child: const Icon(Icons.check_rounded, color: Colors.white),
-          ),
-        ),
-        const SizedBox(width: 10),
-        const Flexible(
-          child: Text(
-            'Todart',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

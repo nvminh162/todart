@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:todo_app/auth/login_screen.dart';
@@ -64,17 +65,24 @@ void main() {
               statusCode: 200,
               data: requests.length == 1
                   ? {'status': 'ok'}
-                  : {'data': {'status': 'ok'}},
+                  : {
+                      'data': {'status': 'ok'},
+                    },
             ),
           );
         },
       ),
     );
 
-    await tester.pumpWidget(MaterialApp(home: LoginScreen(apiClient: client)));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(home: LoginScreen(apiClient: client)),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(requests, isEmpty);
 
+    await tester.ensureVisible(find.text('Kiểm tra kết nối'));
     await tester.tap(find.text('Kiểm tra kết nối'));
     await tester.pumpAndSettle();
     expect(requests.single.method, 'GET');
