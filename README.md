@@ -117,13 +117,21 @@ Bắt đầu ở [main.dart](lib/main.dart). Để theo dõi cách một thao t�
 
 ### 1. Tạo hoặc khôi phục keystore
 
-**Khi đã có khóa Todart** — Trên máy mới, khôi phục đúng file `todart.jks` từ bản sao an toàn vào `%USERPROFILE%\.android\todart.jks`. Dùng lại alias và mật khẩu cũ. Nếu đã lưu khóa ở nơi khác, giữ nguyên vị trí đó và sửa `$key` ở bước 2 và 3. Chuyển thẳng đến bước 2.
+Giữ hai file cục bộ trong thư mục `android/` có sẵn. Git đã bỏ qua cả hai.
 
-**Chỉ khi Todart chưa có khóa release** — Dùng thư mục `.android` có sẵn trong hồ sơ Windows. Nếu chưa có, hoàn thành thiết lập Android SDK trước. Dùng khóa riêng cho Todart, giữ nguyên khóa HomeSpace và `debug.keystore`.
+| File | Dùng để làm gì |
+| --- | --- |
+| `android/todart.jks` | Giữ khóa ký riêng của Todart, dùng lại cho mọi bản cập nhật |
+| `android/key.properties` | Cho Gradle biết đường dẫn tới khóa, alias và mật khẩu |
+
+**Nếu đã có khóa Todart hoặc đổi máy**, khôi phục đúng `todart.jks` vào `android/` sau khi clone. Dùng lại alias và mật khẩu cũ ở bước 2. Nếu đã khôi phục cả `key.properties` với đường dẫn tương đối như bên dưới, chuyển thẳng đến bước 3.
+
+**Chỉ chạy khi tạo khóa Todart lần đầu.** Giữ riêng khóa của HomeSpace và khóa debug.
 
 ```powershell
 & {
-    $key = Join-Path $env:USERPROFILE '.android\todart.jks'
+    Set-Location 'D:\Projects\todart\mobile'
+    $key = 'android/todart.jks'
     if (Test-Path -LiteralPath $key) { throw 'Đã có khóa Todart. Chuyển sang bước 2.' }
     & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -v -storetype JKS `
         -keystore $key -alias todart -keyalg RSA -keysize 2048 `
@@ -132,24 +140,20 @@ Bắt đầu ở [main.dart](lib/main.dart). Để theo dõi cách một thao t�
 }
 ```
 
-Nhập và xác nhận mật khẩu khi terminal hỏi. Nếu muốn dùng cùng mật khẩu cho key và keystore, nhấn Enter khi `keytool` hỏi mật khẩu riêng cho alias. Sao lưu file JKS ở nơi an toàn và lưu mật khẩu trong trình quản lý mật khẩu. Các lần cập nhật APK cần cùng khóa ký.
+Nhập và xác nhận mật khẩu khi terminal hỏi. Nếu muốn dùng cùng mật khẩu cho key và keystore, nhấn Enter khi `keytool` hỏi mật khẩu riêng cho alias.
+
+**Sao lưu khóa trước khi xóa hoặc dọn project.** Lưu bản sao JKS trong kho lưu trữ bảo mật và mật khẩu trong trình quản lý mật khẩu. Git không thể khôi phục khóa khi xóa thư mục dự án hoặc chạy `git clean -fdx`.
 
 ### 2. Kết nối Gradle với khóa trên máy
 
-Chạy một lần trên mỗi máy. Khối này tạo file mẫu nếu còn thiếu và mở bằng Notepad. Nếu chuyển máy, kiểm tra lại `storeFile` vì tên tài khoản Windows có thể thay đổi.
+Khối này chỉ tạo file cấu hình nếu còn thiếu và mở bằng Notepad. Giữ `storeFile=../todart.jks` vì [Gradle tính đường dẫn tương đối](https://docs.gradle.org/current/userguide/working_with_files.html) từ module `android/app/`. Có thể chuyển cả project sang ổ đĩa hoặc tài khoản Windows khác mà vẫn dùng đường dẫn này.
 
 ```powershell
 Set-Location 'D:\Projects\todart\mobile'
-$key = Join-Path $env:USERPROFILE '.android\todart.jks'
-if (-not (Test-Path -LiteralPath $key -PathType Leaf)) { throw 'Chưa tìm thấy khóa Todart.' }
+if (-not (Test-Path -LiteralPath 'android/todart.jks' -PathType Leaf)) { throw 'Chưa tìm thấy khóa Todart.' }
 if (-not (Test-Path -LiteralPath 'android/key.properties')) {
-    # Giữ đúng đường dẫn nếu tên tài khoản Windows có dấu.
-    $path = [regex]::Replace($key.Replace('\', '/'), '[^\x00-\x7F]', {
-        param($match)
-        '\u{0:X4}' -f [int][char]$match.Value
-    })
     @(
-        "storeFile=$path"
+        'storeFile=../todart.jks'
         'keyAlias=todart'
         'storePassword='
         'keyPassword='
@@ -158,18 +162,17 @@ if (-not (Test-Path -LiteralPath 'android/key.properties')) {
 notepad.exe .\android\key.properties
 ```
 
-Điền `storePassword` và `keyPassword` ngay sau dấu `=` rồi lưu. Nếu dùng chung mật khẩu, điền giống nhau ở cả hai dòng. Giữ đường dẫn tuyệt đối với dấu `/`, ví dụ `C:/Users/nvmin/.android/todart.jks`. File cấu hình chứa mật khẩu trên máy. Không gửi file này hoặc keystore cho người cài app.
+Điền `storePassword` và `keyPassword` ngay sau dấu `=` rồi lưu. Nếu dùng chung mật khẩu, điền giống nhau ở cả hai dòng. Khi gửi app cho người khác, chỉ gửi APK đã ký. Tránh chia sẻ cả thư mục dự án vì nó chứa khóa và mật khẩu.
 
 ### 3. Kiểm tra chứng chỉ và Google Login
 
 ```powershell
 Set-Location 'D:\Projects\todart\mobile'
-$key = Join-Path $env:USERPROFILE '.android\todart.jks'
-git check-ignore android/key.properties env/dev.json env/prod.json
-& "$env:JAVA_HOME\bin\keytool.exe" -list -v -keystore $key -alias todart
+git check-ignore android/todart.jks android/key.properties env/dev.json env/prod.json
+& "$env:JAVA_HOME\bin\keytool.exe" -list -v -keystore android/todart.jks -alias todart
 ```
 
-- Git phải liệt kê cả ba file. Ghi lại dấu vân tay SHA-1 và SHA-256 của chứng chỉ để đối chiếu.
+- Git phải liệt kê cả bốn file. Ghi lại dấu vân tay SHA-1 và SHA-256 của chứng chỉ để đối chiếu.
 - Trong Google Cloud, mở dự án chứa Web Client ID của backend. Vào **Google Auth Platform → Clients**, kiểm tra hoặc tạo OAuth client loại **Android** cho package `com.fluttermastery.todo_app` và SHA-1 release. Xem [Google Sign-In cho Android](https://pub.dev/packages/google_sign_in_android).
 - Khi đổi máy và dùng lại khóa release, SHA-1 release giữ nguyên. Nếu đăng nhập Google ở chế độ debug trên máy mới, kiểm tra thêm SHA-1 của khóa debug máy đó. Sau khi Flutter đã tạo Gradle wrapper, có thể xem cả hai bằng `.\android\gradlew.bat -p android signingReport`.
 
@@ -185,7 +188,7 @@ Chạy trọn khối PowerShell sau trong cùng cửa sổ. Nếu gặp lỗi, d
     $ErrorActionPreference = 'Stop'
     $tools = Join-Path $env:ANDROID_HOME 'build-tools\36.0.0'
     $apk = 'build\app\outputs\flutter-apk\app-release.apk'
-    foreach ($file in 'android/key.properties', 'env/prod.json', "$tools\apksigner.bat", "$tools\zipalign.exe") {
+    foreach ($file in 'android/todart.jks', 'android/key.properties', 'env/prod.json', "$tools\apksigner.bat", "$tools\zipalign.exe") {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Thiếu $file" }
     }
     $config = Get-Content -Raw -LiteralPath env/prod.json | ConvertFrom-Json
