@@ -19,6 +19,27 @@ void main() {
     ],
   );
 
+  test('Sửa hồ sơ và xóa bio giữ nguyên phiên', () async {
+    final api = FakeApi(
+      (r) => r.path == '/auth/login'
+          ? (200, loginData())
+          : (
+              200,
+              <String, dynamic>{
+                'data': {...user, 'name': 'Lan'},
+              },
+            ),
+    );
+    final container = scope(api);
+    await container.read(authProvider.future);
+    final auth = container.read(authProvider.notifier);
+    await auth.signIn(email: 'an@example.com', password: '12345678');
+    await auth.updateProfile('Lan', null);
+    expect(api.requests.last.method, 'PATCH');
+    expect(api.requests.last.data, {'name': 'Lan', 'bio': null});
+    expect(container.read(authProvider).value?.user.name, 'Lan');
+  });
+
   test('Bỏ phiên hết hạn mà không gọi mạng', () async {
     store.saved = Credentials.fromJson({
       'accessToken': 'old',
